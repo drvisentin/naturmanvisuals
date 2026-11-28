@@ -1,0 +1,335 @@
+---
+const totalPhotos = 13;
+const photos = Array.from({ length: totalPhotos }, (_, index) => {
+  const num = String(index + 1).padStart(2, '0');
+  return {
+    index,
+    num,
+    title: `The Sea - Katia ${num}`,
+    src4k: `/images/katia/sea-4k/katia-${num}-4k.avif`,
+    srcFull: `/images/katia/sea-full/katia-${num}.avif`,
+  };
+});
+const posterPhoto = photos[1];
+const photosJson = JSON.stringify(photos);
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Sea - Katia · Naturman Visuals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 0; background: #141210; color: #c8c4bc; font-family: 'Montserrat', sans-serif; font-weight: 300; }
+      .poster-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 0.4rem; }
+      .poster-frame { position: relative; width: 100%; max-width: 1520px; height: 96vh; min-height: 520px; background: #191614; border: 1px solid rgba(255,255,255,0.08); padding: 0.15rem; overflow: hidden; }
+      .poster-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .poster-bottom-bar { position: absolute; left: 0.15rem; right: 0.15rem; bottom: 0.15rem; padding: 2rem 1.8rem 1.2rem; background: linear-gradient(to top, rgba(22,20,18,0.72), rgba(22,20,18,0)); display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+      .poster-caption-title { font-weight: 300; font-size: clamp(1.35rem, 2.6vw, 2.2rem); letter-spacing: 0.22em; color: #c4c0b8; }
+      .enter-btn { background: rgba(20,18,16,0.65); border: 1px solid rgba(212,185,138,0.55); color: #d4b98a; padding: 0.7rem 1.6rem; font-family: inherit; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; }
+      .enter-btn:hover { background: #d4b98a; color: #141210; }
+      .gallery-section { max-width: 1440px; margin: 0 auto; padding: 3rem 2.5rem 5rem; }
+      .gallery-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; }
+      .back-link { color: #9c978e; text-decoration: none; font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase; }
+      .back-link:hover { color: #d4b98a; }
+      .gallery-heading { margin: 0; font-weight: 300; font-size: 1.2rem; letter-spacing: 0.2em; text-transform: uppercase; color: #e2ded6; }
+      .gallery-count { font-size: 0.72rem; letter-spacing: 0.16em; color: #8c8881; text-transform: uppercase; }
+      .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+      @media (max-width: 960px) { .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 600px) { .photo-grid { grid-template-columns: 1fr; } }
+      .photo-card { background: #191614; border: 1px solid rgba(255,255,255,0.06); padding: 0.75rem; cursor: pointer; }
+      .photo-card:hover { border-color: rgba(212,185,138,0.45); }
+      .photo-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+      .photo-caption { margin-top: 0.65rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: #8c8881; display: flex; justify-content: space-between; }
+      .lightbox { position: fixed; inset: 0; background: rgba(12,10,9,0.96); z-index: 100; display: none; flex-direction: column; }
+      .lightbox.open { display: flex; }
+      .lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08); background: #141210; flex-wrap: wrap; }
+      .lightbox-info { font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase; color: #c8c4bc; }
+      .lightbox-controls { display: flex; align-items: center; gap: 0.6rem; }
+      .lb-btn { background: transparent; border: 1px solid rgba(255,255,255,0.16); color: #d8d4cc; padding: 0.42rem 0.85rem; font-family: inherit; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+      .lb-btn:hover, .lb-btn.active { border-color: #d4b98a; color: #d4b98a; }
+      .lightbox-stage { position: relative; flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 0.2rem; }
+      .lightbox-stage.pan-mode { display: block; cursor: grab; }
+      .lightbox-stage.pan-mode.dragging { cursor: grabbing; }
+      .lightbox-img { max-width: 99vw; max-height: calc(100vh - 3.6rem); width: auto; height: auto; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+      .lightbox-stage.native-full .lightbox-img { max-width: none; max-height: none; }
+      .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(20,18,16,0.65); border: 1px solid rgba(255,255,255,0.14); color: #d8d4cc; font-size: 1.2rem; width: 2.4rem; height: 3.2rem; cursor: pointer; z-index: 110; }
+      .nav-arrow:hover { border-color: #d4b98a; color: #d4b98a; }
+      .nav-prev { left: 0.5rem; }
+      .nav-next { right: 0.5rem; }
+    </style>
+  </head>
+  <body id="sea-katia-page" data-photos={photosJson}>
+    <section id="poster" class="poster-screen">
+      <div class="poster-frame">
+        <img src={posterPhoto.src4k} alt="The sea" />
+        <div class="poster-bottom-bar">
+          <div class="poster-caption-title">The sea</div>
+          <button type="button" id="enter-gallery-btn" class="enter-btn">Enter Gallery</button>
+        </div>
+      </div>
+    </section>
+
+    <main id="gallery" class="gallery-section">
+      <div class="gallery-header">
+        <a href="/" class="back-link">&larr; Back to Home</a>
+        <h2 class="gallery-heading">The Sea - Katia</h2>
+        <span class="gallery-count">{totalPhotos} Photographs · 4K &amp; Full</span>
+      </div>
+      <div class="photo-grid">
+        {photos.map((photo) => (
+          <article class="photo-card" data-index={photo.index}>
+            <img src={photo.src4k} alt={photo.title} loading="lazy" />
+            <div class="photo-caption">
+              <span>{photo.title}</span>
+              <span>{photo.num} / {String(totalPhotos).padStart(2, '0')}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </main>
+
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+      <div class="lightbox-bar">
+        <div id="lb-title" class="lightbox-info">The Sea - Katia 01</div>
+        <div class="lightbox-controls">
+          <button type="button" id="lb-full-btn" class="lb-btn">Load Full Original</button>
+          <button type="button" id="lb-reset-btn" class="lb-btn">Fit / Reset</button>
+          <button type="button" id="lb-close-btn" class="lb-btn">Close &times;</button>
+        </div>
+      </div>
+
+      <button type="button" id="lb-prev-btn" class="nav-arrow nav-prev" aria-label="Previous photo">&lsaquo;</button>
+      <div id="lb-stage" class="lightbox-stage">
+        <img id="lb-img" class="lightbox-img" src="" alt="" />
+      </div>
+      <button type="button" id="lb-next-btn" class="nav-arrow nav-next" aria-label="Next photo">&rsaquo;</button>
+    </div>
+
+    <script>
+      const pageEl = document.getElementById('sea-katia-page');
+      const photos = JSON.parse(pageEl?.getAttribute('data-photos') || '[]');
+
+      const enterBtn = document.getElementById('enter-gallery-btn');
+      const galleryEl = document.getElementById('gallery');
+      const cards = Array.from(document.querySelectorAll('.photo-card'));
+
+      const lightbox = document.getElementById('lightbox');
+      const lbStage = document.getElementById('lb-stage');
+      const lbImg = document.getElementById('lb-img');
+      const lbTitle = document.getElementById('lb-title');
+      const lbFullBtn = document.getElementById('lb-full-btn');
+      const lbResetBtn = document.getElementById('lb-reset-btn');
+      const lbCloseBtn = document.getElementById('lb-close-btn');
+      const lbPrevBtn = document.getElementById('lb-prev-btn');
+      const lbNextBtn = document.getElementById('lb-next-btn');
+
+      let currentIndex = 0;
+      let useFullOriginal = false;
+      let wheelScale = 1;
+      let baseWidth = 0;
+      let baseHeight = 0;
+
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let scrollStartLeft = 0;
+      let scrollStartTop = 0;
+
+      enterBtn?.addEventListener('click', () => {
+        galleryEl?.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      function applyViewSizing() {
+        if (!(lbImg instanceof HTMLImageElement) || !lbStage) return;
+
+        lbStage.classList.toggle('native-full', useFullOriginal);
+
+        if (wheelScale === 1 && !useFullOriginal) {
+          lbImg.style.width = '';
+          lbImg.style.height = '';
+          lbStage.classList.remove('pan-mode');
+          lbResetBtn?.classList.remove('active');
+          return;
+        }
+
+        if (baseWidth > 0 && baseHeight > 0) {
+          lbImg.style.width = `${Math.round(baseWidth * wheelScale)}px`;
+          lbImg.style.height = `${Math.round(baseHeight * wheelScale)}px`;
+        }
+
+        const needsScroll =
+          useFullOriginal ||
+          wheelScale > 1 ||
+          lbImg.offsetWidth > lbStage.clientWidth ||
+          lbImg.offsetHeight > lbStage.clientHeight;
+
+        lbStage.classList.toggle('pan-mode', needsScroll);
+        lbResetBtn?.classList.toggle('active', wheelScale !== 1 || useFullOriginal);
+      }
+
+      function captureBaseSize() {
+        if (!(lbImg instanceof HTMLImageElement)) return;
+        lbImg.style.width = '';
+        lbImg.style.height = '';
+        if (useFullOriginal) {
+          baseWidth = lbImg.naturalWidth || lbImg.clientWidth;
+          baseHeight = lbImg.naturalHeight || lbImg.clientHeight;
+        } else {
+          baseWidth = lbImg.clientWidth || lbImg.naturalWidth;
+          baseHeight = lbImg.clientHeight || lbImg.naturalHeight;
+        }
+        applyViewSizing();
+      }
+
+      function updateTitle() {
+        if (!lbTitle || !photos.length) return;
+        const item = photos[currentIndex];
+        const sourceLabel = useFullOriginal ? 'FULL ORIGINAL' : '4K';
+        const zoomPct = Math.round(wheelScale * 100);
+        lbTitle.textContent = `${item.title} (${currentIndex + 1}/${photos.length}) · ${sourceLabel} · ${zoomPct}%`;
+      }
+
+      function renderPhoto(index, keepFullMode = false) {
+        if (!photos.length) return;
+        currentIndex = (index + photos.length) % photos.length;
+        const item = photos[currentIndex];
+        if (!keepFullMode) {
+          useFullOriginal = false;
+        }
+        wheelScale = 1;
+        if (lbStage) {
+          lbStage.scrollTop = 0;
+          lbStage.scrollLeft = 0;
+        }
+        if (lbFullBtn) {
+          lbFullBtn.classList.toggle('active', useFullOriginal);
+          lbFullBtn.textContent = useFullOriginal ? 'Using Full Original' : 'Load Full Original';
+        }
+        if (lbImg instanceof HTMLImageElement) {
+          lbImg.style.width = '';
+          lbImg.style.height = '';
+          lbImg.onload = () => {
+            captureBaseSize();
+            updateTitle();
+          };
+          lbImg.src = useFullOriginal ? item.srcFull : item.src4k;
+          lbImg.alt = item.title;
+        }
+        updateTitle();
+      }
+
+      function openLightbox(index) {
+        renderPhoto(index, false);
+        lightbox?.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        useFullOriginal = false;
+        wheelScale = 1;
+        if (lbImg instanceof HTMLImageElement) {
+          lbImg.style.width = '';
+          lbImg.style.height = '';
+        }
+        lbStage?.classList.remove('pan-mode', 'native-full', 'dragging');
+        lightbox?.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const idx = Number(card.getAttribute('data-index') || 0);
+          openLightbox(idx);
+        });
+      });
+
+      lbFullBtn?.addEventListener('click', () => {
+        useFullOriginal = !useFullOriginal;
+        renderPhoto(currentIndex, true);
+      });
+
+      lbResetBtn?.addEventListener('click', () => {
+        wheelScale = 1;
+        useFullOriginal = false;
+        if (lbFullBtn) {
+          lbFullBtn.classList.remove('active');
+          lbFullBtn.textContent = 'Load Full Original';
+        }
+        if (lbStage) {
+          lbStage.scrollTop = 0;
+          lbStage.scrollLeft = 0;
+        }
+        captureBaseSize();
+        updateTitle();
+      });
+
+      lbStage?.addEventListener(
+        'wheel',
+        (e) => {
+          if (!lightbox?.classList.contains('open')) return;
+          e.preventDefault();
+          if (!baseWidth || !baseHeight) captureBaseSize();
+          const step = e.deltaY < 0 ? 0.15 : -0.15;
+          wheelScale = Math.min(4, Math.max(0.35, Number((wheelScale + step).toFixed(2))));
+          applyViewSizing();
+          updateTitle();
+        },
+        { passive: false }
+      );
+
+      lbStage?.addEventListener('mousedown', (e) => {
+        if (!lbStage.classList.contains('pan-mode')) return;
+        isDragging = true;
+        lbStage.classList.add('dragging');
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        scrollStartLeft = lbStage.scrollLeft;
+        scrollStartTop = lbStage.scrollTop;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging || !lbStage) return;
+        lbStage.scrollLeft = scrollStartLeft - (e.clientX - dragStartX);
+        lbStage.scrollTop = scrollStartTop - (e.clientY - dragStartY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        lbStage?.classList.remove('dragging');
+      });
+
+      lbImg?.addEventListener('dblclick', () => {
+        wheelScale = wheelScale === 1 ? 1.75 : 1;
+        if (!baseWidth || !baseHeight) captureBaseSize();
+        applyViewSizing();
+        updateTitle();
+      });
+
+      lbCloseBtn?.addEventListener('click', closeLightbox);
+
+      lbPrevBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderPhoto(currentIndex - 1, useFullOriginal);
+      });
+
+      lbNextBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderPhoto(currentIndex + 1, useFullOriginal);
+      });
+
+      lightbox?.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox?.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') renderPhoto(currentIndex - 1, useFullOriginal);
+        if (e.key === 'ArrowRight') renderPhoto(currentIndex + 1, useFullOriginal);
+      });
+    </script>
+  </body>
+</html>
