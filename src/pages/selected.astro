@@ -1,0 +1,102 @@
+---
+const selectedOverview = [
+  {
+    title: "Morocco Selected",
+    href: "/selected/morocco",
+    tag: "Series · 18 Works",
+    description: "Curated selection from the Morocco editorial and visual body of work."
+  }
+];
+
+const generalSelected = [
+  {
+    title: "Selected Study 01",
+    series: "Portraits",
+    src: "/images/uploads/immagine-2026-11-13-145109.jpg",
+    caption: "Tonal balance and atmosphere"
+  }
+];
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Selected — Naturman Visuals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; min-height: 100vh;">
+
+    <header style="padding: 2.5rem 3rem; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
+      <a href="/" style="text-decoration: none; font-weight: 300; letter-spacing: 0.2em; text-transform: uppercase; font-size: 1rem; color: #d8d4cc;">
+        Naturman Visuals
+      </a>
+      <nav style="display: flex; gap: 1.8rem; font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase;">
+        <a href="/selected" style="color: #d4b98a; text-decoration: none;">Selected</a>
+        <a href="/selected/morocco" style="color: #9c978e; text-decoration: none;">Morocco Selected</a>
+        <a href="/portraits/black-caftan" style="color: #9c978e; text-decoration: none;">Portraits</a>
+        <a href="/travels/bali" style="color: #9c978e; text-decoration: none;">Bali</a>
+        <a href="/philosophy" style="color: #9c978e; text-decoration: none;">Philosophy</a>
+        <a href="/contacts" style="color: #9c978e; text-decoration: none;">Contacts</a>
+      </nav>
+    </header>
+
+    <main style="max-width: 1100px; margin: 0 auto; padding: 4rem 2rem 6rem;">
+      <div style="margin-bottom: 3.5rem;">
+        <span style="font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: #8c8881; display: block; margin-bottom: 0.5rem;">
+          Curated Archive
+        </span>
+        <h1 style="font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; font-size: 1.5rem; color: #d8d4cc; margin: 0;">
+          Selected
+        </h1>
+      </div>
+
+      <!-- Sub-collections inside Selected -->
+      <section style="margin-bottom: 4.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem;">
+        {selectedOverview.map((sub) => (
+          <a
+            href={sub.href}
+            style="display: block; padding: 1.8rem; border: 1px solid rgba(212,185,138,0.22); background-color: #191614; text-decoration: none; color: inherit; transition: border-color 0.2s;"
+            onmouseover="this.style.borderColor='rgba(212,185,138,0.55)'"
+            onmouseout="this.style.borderColor='rgba(212,185,138,0.22)'"
+          >
+            <span style="font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8c8881; display: block; margin-bottom: 0.5rem;">
+              {sub.tag}
+            </span>
+            <h2 style="font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; font-size: 1.05rem; color: #d4b98a; margin: 0 0 0.6rem 0;">
+              {sub.title} →
+            </h2>
+            <p style="font-size: 0.82rem; line-height: 1.5; color: #9c978e; margin: 0;">
+              {sub.description}
+            </p>
+          </a>
+        ))}
+      </section>
+
+      <!-- Selected standalone works -->
+      <section style="display: flex; flex-direction: column; gap: 5rem;">
+        {generalSelected.map((item) => (
+          <figure style="margin: 0; display: flex; flex-direction: column; gap: 1rem;">
+            <div style="border: 1px solid rgba(255,255,255,0.06); padding: 1.25rem; background-color: #191614; display: flex; justify-content: center; align-items: center;">
+              <img
+                src={item.src}
+                alt={item.title}
+                loading="lazy"
+                style="width: auto; height: auto; max-width: 100%; max-height: 82vh; object-fit: contain; display: block;"
+              />
+            </div>
+            <figcaption style="display: flex; justify-content: space-between; align-items: baseline; font-size: 0.78rem; letter-spacing: 0.08em; color: #8c8881;">
+              <span>
+                <strong style="font-weight: 400; color: #c8c4bc;">{item.title}</strong>
+                {item.caption ? ` — ${item.caption}` : ""}
+              </span>
+              <span style="text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.15em; color: #6e6a63;">
+                {item.series}
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+      </section>
+    </main>
+
+  </body>
+</html>

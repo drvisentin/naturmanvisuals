@@ -1,40 +1,88 @@
 ---
-// Layout.astro
+interface Props {
+  title?: string;
+  autohideSidebar?: boolean;
+  footerLabel?: string;
+}
+
+const {
+  title = 'Naturmanvisuals',
+  autohideSidebar = false,
+  footerLabel = 'NATURMANVISUALS',
+} = Astro.props;
 ---
 
 <!doctype html>
-<html lang="it">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{Astro.props.title || "Naturman Visuals"}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <title>{title}</title>
   </head>
-  <body>
-    
-    <!-- HEADER -->
-    <header class="site-header">
-      <a href="/" class="logo">NATURMAN VISUALS</a>
-      <nav>
-        <a href="/">Projects</a>
-        <a href="#">Contact</a>
+  <body class:list={[{ 'autohide-mode': autohideSidebar }]}>
+    <div class="mobile-blocker">
+      <div class="blocker-content">
+        <h1>DESKTOP EXPERIENCE</h1>
+        <p>Please open on a larger screen.</p>
+      </div>
+    </div>
+
+    {autohideSidebar && <div class="sidebar-trigger" aria-hidden="true"></div>}
+
+    <aside class="sidebar" id="main-sidebar">
+      <div class="sidebar-top">
+        <a href="/" class="logo">NATURMANVISUALS</a>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary navigation">
+        <span class="nav-section-title">Portraits</span>
+        <a href="/portraits/black-caftan">Black Caftan</a>
+
+        <span class="nav-section-title">Travels</span>
+        <a href="/travels/bali">Bali</a>
       </nav>
-    </header>
 
-    <!-- CONTENUTO DELLA PAGINA -->
-    <main class="site-main">
+      <div class="sidebar-footer">{footerLabel}</div>
+    </aside>
+
+    <div class="site-main">
       <slot />
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="site-footer">
-      <p>&copy; {new Date().getFullYear()} Naturman Visuals. All rights reserved.</p>
-    </footer>
-
+    </div>
   </body>
 </html>
+
+{autohideSidebar && (
+  <script>
+    const sidebar = document.getElementById('main-sidebar');
+    const trigger = document.querySelector('.sidebar-trigger');
+    let hideTimeout: number | undefined;
+
+    function showSidebar() {
+      window.clearTimeout(hideTimeout);
+      sidebar?.classList.add('is-visible');
+    }
+
+    function scheduleHide() {
+      window.clearTimeout(hideTimeout);
+      hideTimeout = window.setTimeout(() => {
+        sidebar?.classList.remove('is-visible');
+      }, 220);
+    }
+
+    trigger?.addEventListener('mouseenter', showSidebar);
+    sidebar?.addEventListener('mouseenter', showSidebar);
+    sidebar?.addEventListener('mouseleave', scheduleHide);
+
+    document.addEventListener('mousemove', (e) => {
+      if (e.clientX <= 36) {
+        showSidebar();
+      } else if (sidebar && !sidebar.matches(':hover')) {
+        scheduleHide();
+      }
+    });
+  </script>
+)}
+
 <style is:global>
   * {
     box-sizing: border-box;
@@ -44,56 +92,152 @@
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #0f0f0f; /* Grigio scurissimo, quasi nero */
-    color: #f4f4f4; /* Testo bianco sporco */
+    background-color: #0b0b0b;
+    color: #555555;
     line-height: 1.6;
-  }
-
-  .site-main {
-    min-height: 80vh;
-    max-width: 1600px; 
-    margin: 0 auto;    
-    padding: 3rem 2rem; 
-  }
-
-  /* HEADER SCURO */
-  .site-header {
     display: flex;
-    justify-content: space-between;
+    overflow-x: hidden;
+  }
+
+  .mobile-blocker {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #0b0b0b;
+    z-index: 99999;
+    justify-content: center;
     align-items: center;
+    text-align: center;
     padding: 2rem;
-    max-width: 1600px; 
-    margin: 0 auto;
-    border-bottom: 1px solid #333; /* Bordo grigio scuro invece che chiaro */
+  }
+
+  .blocker-content h1 {
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    margin-bottom: 1rem;
+    color: #777777;
+  }
+
+  .blocker-content p {
+    font-size: 0.9rem;
+    color: #444444;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 900px) {
+    .mobile-blocker {
+      display: flex;
+    }
+  }
+
+  .sidebar {
+    width: 300px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(11, 11, 11, 0.96);
+    backdrop-filter: blur(8px);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4rem 2.5rem;
+    z-index: 100;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  }
+
+  body.autohide-mode .sidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+
+  body.autohide-mode .sidebar.is-visible {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  .sidebar-trigger {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 100vh;
+    z-index: 90;
+    background: transparent;
+  }
+
+  .sidebar-top {
+    display: flex;
+    flex-direction: column;
   }
 
   .logo {
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-decoration: none;
-    color: #ffffff; /* Logo bianco puro */
-  }
-
-  .site-header nav a {
-    margin-left: 2rem;
-    text-decoration: none;
-    color: #b3b3b3; /* Link grigio chiaro */
+    font-size: 1.05rem;
     font-weight: 300;
-    transition: color 0.2s ease;
+    letter-spacing: 0.22em;
+    text-decoration: none;
+    color: #888888;
+    line-height: 1.4;
+    transition: color 0.3s ease;
   }
 
-  .site-header nav a:hover {
-    color: #ffffff; /* Diventano bianchi al passaggio del mouse */
+  .logo:hover {
+    color: #d4d4d4;
   }
 
-  /* FOOTER SCURO */
-  .site-footer {
-    text-align: center;
-    padding: 4rem 2rem;
-    font-size: 0.875rem;
-    color: #666;
-    max-width: 1600px;
-    margin: 0 auto;
-    border-top: 1px solid #333;
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .nav-section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: #555555;
+    margin-bottom: 0.2rem;
+  }
+
+  .sidebar-nav a {
+    text-decoration: none;
+    color: #777777;
+    font-weight: 300;
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    transition: color 0.3s ease, transform 0.2s ease;
+  }
+
+  .sidebar-nav a:hover {
+    color: #d4d4d4;
+    transform: translateX(4px);
+  }
+
+  .sidebar-footer {
+    font-size: 0.7rem;
+    color: #555555;
+    letter-spacing: 0.15em;
+  }
+
+  .site-main {
+    margin-left: 300px;
+    width: calc(100% - 300px);
+    min-height: 100vh;
+    padding: 2rem 3rem;
+    transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.autohide-mode .site-main {
+    margin-left: 0;
+    width: 100vw;
+    height: 100vh;
+    min-height: 100vh;
+    padding: 0;
+    overflow: hidden;
   }
 </style>

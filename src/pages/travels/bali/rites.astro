@@ -1,0 +1,246 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const totalPlates = 46;
+const plates = Array.from({ length: totalPlates }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0');
+  return {
+    index: i,
+    num,
+    src: `/images/bali/rites/${num}.avif`,
+    alt: `Rites and Purifications — Plate ${num}`,
+  };
+});
+---
+
+<Layout title="Rites and Purifications — Bali" autohideSidebar={true}>
+  <main class="rites-viewer">
+    <a href="/travels/bali" class="back-link">← Bali Menu</a>
+
+    <div class="plate-stage" id="plateStage">
+      <img
+        id="plateImage"
+        src={plates[0].src}
+        alt={plates[0].alt}
+        class="plate-img"
+      />
+    </div>
+
+    <div class="bottom-proximity-zone" id="bottomZone" aria-label="Plate selector">
+      <nav class="rites-dots" aria-label="Plates">
+        {plates.map((plate) => (
+          <button
+            type="button"
+            class:list={['dot-btn', { active: plate.index === 0 }]}
+            data-index={plate.index}
+            aria-label={`Go to plate ${plate.num}`}
+          >
+            <span class="dot-num">{plate.num}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  </main>
+</Layout>
+
+<script define:vars={{ plates }}>
+  let currentIndex = 0;
+
+  const imgEl = document.getElementById('plateImage');
+  const stageEl = document.getElementById('plateStage');
+  const bottomZoneEl = document.getElementById('bottomZone');
+  const dotBtns = Array.from(document.querySelectorAll('.dot-btn'));
+
+  function renderPlate(index) {
+    const total = plates.length;
+    currentIndex = ((index % total) + total) % total;
+    const plate = plates[currentIndex];
+
+    if (imgEl) {
+      imgEl.src = plate.src;
+      imgEl.alt = plate.alt;
+    }
+
+    dotBtns.forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === currentIndex);
+    });
+  }
+
+  // Avvio diretto su 01.avif
+  renderPlate(0);
+
+  stageEl?.addEventListener('click', (e) => {
+    const rect = stageEl.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+
+    if (clickX >= rect.width / 2) {
+      renderPlate(currentIndex + 1);
+    } else {
+      renderPlate(currentIndex - 1);
+    }
+  });
+
+  bottomZoneEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  dotBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute('data-index') || 0);
+      renderPlate(idx);
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') renderPlate(currentIndex + 1);
+    if (e.key === 'ArrowLeft') renderPlate(currentIndex - 1);
+  });
+</script>
+
+<style>
+  .rites-viewer {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background-color: #0b0b0b;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .back-link {
+    position: fixed;
+    top: 1.25rem;
+    left: 1.5rem;
+    z-index: 15;
+    color: rgba(184, 180, 172, 0.72);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    transition: color 0.2s ease;
+  }
+
+  .back-link:hover {
+    color: #d4b98a;
+  }
+
+  .plate-stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 3rem;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .plate-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+
+  .bottom-proximity-zone {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 1.1rem;
+    box-sizing: border-box;
+    z-index: 12;
+    pointer-events: auto;
+  }
+
+  .rites-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+    max-width: 90vw;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(11, 11, 11, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+
+  .bottom-proximity-zone:hover .rites-dots,
+  .bottom-proximity-zone:focus-within .rites-dots {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  /* Area cliccabile comoda con puntino visivo tramite ::before */
+  .dot-btn {
+    position: relative;
+    width: 0.85rem;
+    height: 1.1rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dot-btn::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgba(184, 180, 172, 0.28);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+
+  .dot-btn:hover::before,
+  .dot-btn:focus-visible::before {
+    background: rgba(212, 185, 138, 0.8);
+    transform: scale(1.25);
+  }
+
+  .dot-btn.active::before {
+    background: #d4b98a;
+    transform: scale(1.25);
+  }
+
+  .dot-num {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translate(-50%, 2px);
+    margin-bottom: 0.25rem;
+    padding: 0.12rem 0.35rem;
+    border-radius: 4px;
+    background: rgba(15, 15, 15, 0.92);
+    border: 1px solid rgba(212, 185, 138, 0.25);
+    color: #d4b98a;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  .dot-btn:hover .dot-num,
+  .dot-btn:focus-visible .dot-num {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
