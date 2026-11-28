@@ -6,8 +6,70 @@
     <meta charset="utf-8" />
     <title>Naturman Visuals - Portfolio</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      .home-mobile-banner {
+        display: none;
+      }
+
+      @media (max-width: 768px) {
+        body.home-page {
+          flex-direction: column !important;
+          height: auto !important;
+          min-height: 100vh;
+          overflow: visible !important;
+        }
+
+        body.home-page aside {
+          width: 100% !important;
+          height: auto !important;
+          border-right: none !important;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          padding: 2rem 1.5rem !important;
+          overflow-y: visible !important;
+        }
+
+        body.home-page main {
+          height: auto !important;
+          padding: 1.5rem !important;
+          overflow: visible !important;
+        }
+
+        .home-mobile-banner {
+          display: none;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          width: 100%;
+          box-sizing: border-box;
+          padding: 0.75rem 1rem;
+          background-color: #1c1917;
+          border-bottom: 1px solid rgba(34, 211, 238, 0.55);
+          color: #22d3ee;
+          font-size: 0.72rem;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          z-index: 50;
+        }
+
+        .home-mobile-banner button {
+          background: transparent;
+          border: 1px solid rgba(34, 211, 238, 0.45);
+          color: #22d3ee;
+          font-size: 0.75rem;
+          padding: 0.25rem 0.5rem;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+      }
+    </style>
   </head>
-  <body style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden;">
+  <body class="home-page" style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden;">
+
+    <div id="home-mobile-banner" class="home-mobile-banner" role="status">
+      <span>SITE OPTIMIZED FOR DESKTOP OR TABLET</span>
+      <button type="button" id="home-mobile-banner-close" aria-label="Dismiss notice">✕</button>
+    </div>
 
     <!-- LEFT SIDEBAR MENU -->
     <aside style="width: 320px; padding: 3.5rem 3rem; border-right: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; justify-content: space-between; height: 100vh; box-sizing: border-box; overflow-y: auto; background-color: #141210; z-index: 10;">
@@ -100,6 +162,20 @@
         />
       </div>
     </main>
+
+    <!-- Mobile Desktop Notice Script -->
+    <script>
+      const banner = document.getElementById('home-mobile-banner');
+      const closeBanner = document.getElementById('home-mobile-banner-close');
+
+      if (banner && window.matchMedia('(max-width: 768px)').matches) {
+        banner.style.display = 'flex';
+      }
+
+      closeBanner?.addEventListener('click', () => {
+        if (banner) banner.style.display = 'none';
+      });
+    </script>
 
     <!-- Visual Audio Toggle Script -->
     <script>
