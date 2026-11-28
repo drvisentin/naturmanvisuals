@@ -1,226 +1,476 @@
 ---
-import Layout from '../../layouts/Layout.astro';
+const posterImage = "/images/black-caftan/blackcaftan-01.avif";
 
-const totalPlates = 14;
-const plates = Array.from({ length: totalPlates }, (_, i) => {
-  const num = String(i + 1).padStart(2, '0');
+const blackCaftan = Array.from({ length: 14 }, (_, i) => {
+  const num = String(i + 1).padStart(2, "0");
   return {
-    index: i,
-    num,
+    title: `Black Caftan ${num}`,
+    location: "Morocco",
     src: `/images/black-caftan/blackcaftan-${num}.avif`,
-    alt: `Black Caftan — Plate ${num}`,
+    caption: ""
   };
 });
 ---
 
-<Layout title="Black Caftan — Naturmanvisuals" autohideSidebar={true}>
-  <main class="caftan-viewer">
-    <div class="plate-stage" id="plateStage">
-      <img
-        id="plateImage"
-        src={plates[0].src}
-        alt={plates[0].alt}
-        class="plate-img"
-      />
-    </div>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Black Caftan — Naturman Visuals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
 
-    <div class="bottom-proximity-zone" id="bottomZone" aria-label="Plate selector">
-      <nav class="caftan-dots" aria-label="Plates">
-        {plates.map((plate) => (
-          <button
-            type="button"
-            class:list={['dot-btn', { active: plate.index === 0 }]}
-            data-index={plate.index}
-            aria-label={`Go to plate ${plate.num}`}
-          >
-            <span class="dot-num">{plate.num}</span>
-          </button>
+      .poster-hero {
+        position: relative;
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        background-color: #141210;
+      }
+
+      .poster-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 25%;
+        filter: brightness(0.92) contrast(1.02);
+        pointer-events: none;
+      }
+
+      .poster-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to bottom, rgba(20, 18, 16, 0.52) 0%, rgba(20, 18, 16, 0.08) 45%, rgba(20, 18, 16, 0.58) 100%);
+        pointer-events: none;
+      }
+
+      .poster-chrome {
+        position: relative;
+        z-index: 2;
+        padding: 2.5rem 3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .poster-bottom-bar {
+        position: relative;
+        z-index: 2;
+        padding: 0 3rem 4rem;
+        max-width: 1320px;
+        width: 100%;
+        margin: 0 auto;
+        box-sizing: border-box;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .poster-cta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .enter-gallery-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1.5rem;
+        background-color: rgba(25, 22, 20, 0.82);
+        color: #d8d4cc;
+        border: 1px solid rgba(212, 185, 138, 0.45);
+        font-size: 0.74rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .enter-gallery-btn:hover {
+        background-color: rgba(212, 185, 138, 0.16);
+        border-color: rgba(212, 185, 138, 0.8);
+        color: #e8dec8;
+      }
+
+      .poster-series-sub {
+        font-size: 0.72rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c8c4bc;
+        text-align: center;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+      }
+
+      @media (max-width: 700px) {
+        .poster-chrome {
+          padding: 1.75rem 1.5rem;
+        }
+
+        .poster-bottom-bar {
+          padding: 0 1.5rem 3rem;
+        }
+      }
+
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2.25rem 1.75rem;
+      }
+
+      @media (max-width: 960px) {
+        .gallery-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 600px) {
+        .gallery-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .thumb-card {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .thumb-btn {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        padding: 0.85rem;
+        background-color: #191614;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: zoom-in;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      .thumb-btn:hover {
+        border-color: rgba(212, 185, 138, 0.45);
+      }
+
+      .thumb-btn img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .lightbox-backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(14, 12, 10, 0.96);
+        z-index: 1000;
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.5rem 2rem;
+        box-sizing: border-box;
+      }
+
+      .lightbox-backdrop.is-open {
+        display: flex;
+      }
+
+      .lightbox-stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        padding: 1rem 3.5rem;
+        overflow: auto;
+      }
+
+      .lightbox-stage.is-zoomed-stage {
+        display: block;
+        padding: 1.5rem 4.5rem;
+      }
+
+      .lightbox-stage img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+        cursor: zoom-in;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      }
+
+      .lightbox-stage img.is-zoomed {
+        max-width: none;
+        max-height: none;
+        height: auto;
+        margin: 0 auto;
+        cursor: zoom-out;
+        box-shadow: none;
+      }
+
+      .lb-nav-btn {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: rgba(25, 22, 20, 0.85);
+        color: #d8d4cc;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        width: 44px;
+        height: 56px;
+        font-size: 1.25rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .lb-nav-btn:hover {
+        border-color: rgba(212, 185, 138, 0.55);
+        color: #d4b98a;
+      }
+
+      .lb-action-link {
+        color: #b8b2a6;
+        text-decoration: none;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background-color: #191614;
+        padding: 0.45rem 0.8rem;
+        cursor: pointer;
+        transition: border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .lb-action-link:hover {
+        border-color: rgba(212, 185, 138, 0.55);
+        color: #d4b98a;
+      }
+    </style>
+  </head>
+  <body style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; min-height: 100vh;">
+
+    <!-- CARTELLONE / MANIFESTO A TUTTO SCHERMO -->
+    <section class="poster-hero" aria-label="Black Caftan title poster">
+      <img src={posterImage} alt="Black Caftan poster" class="poster-bg" />
+      <div class="poster-scrim"></div>
+
+      <header class="poster-chrome">
+        <a href="/" style="text-decoration: none; font-weight: 300; letter-spacing: 0.2em; text-transform: uppercase; font-size: 1rem; color: #d8d4cc;">
+          Naturman Visuals
+        </a>
+        <nav style="display: flex; gap: 1.8rem; font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase; flex-wrap: wrap;">
+          <a href="/selected" style="color: #b8b2a6; text-decoration: none;">Selected</a>
+          <a href="/selected/morocco" style="color: #b8b2a6; text-decoration: none;">Morocco Selected</a>
+          <a href="/portraits/black-caftan" style="color: #d4b98a; text-decoration: none;">Portraits</a>
+          <a href="/travels/bali" style="color: #b8b2a6; text-decoration: none;">Bali</a>
+          <a href="/philosophy" style="color: #b8b2a6; text-decoration: none;">Philosophy</a>
+          <a href="/contacts" style="color: #b8b2a6; text-decoration: none;">Contacts</a>
+        </nav>
+      </header>
+
+      <div class="poster-bottom-bar">
+        <div class="poster-cta-stack">
+          <a href="#gallery-works" class="enter-gallery-btn">
+            Enter Gallery · 14 Works <span aria-hidden="true">↓</span>
+          </a>
+          <span class="poster-series-sub">Portraits Series · Morocco</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALLERIA CON LE ANTEPRIME -->
+    <main id="gallery-works" style="max-width: 1320px; margin: 0 auto; padding: 4.5rem 2rem 6rem; border-top: 1px solid rgba(255,255,255,0.06);">
+      <div style="margin-bottom: 3rem; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <span style="font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: #8c8881; display: block; margin-bottom: 0.5rem;">
+            Portraits Series · 14 Works
+          </span>
+          <h2 style="font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; font-size: 1.35rem; color: #d8d4cc; margin: 0;">
+            Black Caftan
+          </h2>
+        </div>
+        <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" style="font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8c8881; text-decoration: none;">
+          ↑ Poster
+        </a>
+      </div>
+
+      <div class="gallery-grid">
+        {blackCaftan.map((item, index) => (
+          <figure class="thumb-card">
+            <button
+              type="button"
+              class="thumb-btn"
+              data-index={index}
+              aria-label={`Open ${item.title} full size`}
+            >
+              <img
+                src={item.src}
+                alt={item.title}
+                loading="lazy"
+              />
+            </button>
+            <figcaption style="display: flex; justify-content: space-between; align-items: baseline; font-size: 0.74rem; letter-spacing: 0.08em; color: #8c8881;">
+              <span>
+                <strong style="font-weight: 400; color: #c8c4bc;">{item.title}</strong>
+                {item.caption ? ` — ${item.caption}` : ""}
+              </span>
+              <span style="text-transform: uppercase; font-size: 0.68rem; letter-spacing: 0.14em; color: #6e6a63;">
+                {item.location}
+              </span>
+            </figcaption>
+          </figure>
         ))}
-      </nav>
+      </div>
+    </main>
+
+    <!-- FULLSCREEN / 4K LIGHTBOX -->
+    <div id="lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Full resolution image viewer">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div style="font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: #d8d4cc;">
+          <span id="lb-title"></span>
+          <span id="lb-counter" style="color: #8c8881; margin-left: 0.8rem;"></span>
+        </div>
+        <button id="lb-close" type="button" class="lb-action-link" aria-label="Close viewer">
+          Close ✕
+        </button>
+      </div>
+
+      <div id="lb-stage" class="lightbox-stage">
+        <button id="lb-prev" type="button" class="lb-nav-btn" style="left: 1rem;" aria-label="Previous image">
+          ‹
+        </button>
+        <img id="lb-img" src="" alt="" />
+        <button id="lb-next" type="button" class="lb-nav-btn" style="right: 1rem;" aria-label="Next image">
+          ›
+        </button>
+      </div>
+
+      <div id="lb-caption" style="font-size: 0.78rem; letter-spacing: 0.08em; color: #9c978e; text-align: center; min-height: 1.2rem;"></div>
     </div>
-  </main>
-</Layout>
 
-<script define:vars={{ plates }}>
-  let currentIndex = 0;
+    <script define:vars={{ items: blackCaftan }}>
+      const backdrop = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lb-img');
+      const lbTitle = document.getElementById('lb-title');
+      const lbCounter = document.getElementById('lb-counter');
+      const lbCaption = document.getElementById('lb-caption');
+      const lbStage = document.getElementById('lb-stage');
+      const btnClose = document.getElementById('lb-close');
+      const btnPrev = document.getElementById('lb-prev');
+      const btnNext = document.getElementById('lb-next');
+      const triggers = document.querySelectorAll('.thumb-btn');
 
-  const imgEl = document.getElementById('plateImage');
-  const stageEl = document.getElementById('plateStage');
-  const bottomZoneEl = document.getElementById('bottomZone');
-  const dotBtns = Array.from(document.querySelectorAll('.dot-btn'));
+      let currentIndex = 0;
 
-  function renderPlate(index) {
-    const total = plates.length;
-    currentIndex = ((index % total) + total) % total;
-    const plate = plates[currentIndex];
+      function resetZoom() {
+        lbImg?.classList.remove('is-zoomed');
+        lbStage?.classList.remove('is-zoomed-stage');
+        if (lbImg) {
+          lbImg.style.width = '';
+          lbImg.style.height = '';
+        }
+        if (lbStage) {
+          lbStage.scrollTop = 0;
+          lbStage.scrollLeft = 0;
+        }
+      }
 
-    if (imgEl) {
-      imgEl.src = plate.src;
-      imgEl.alt = plate.alt;
-    }
+      function toggleZoom() {
+        if (!lbImg || !lbStage) return;
+        const alreadyZoomed = lbImg.classList.contains('is-zoomed');
+        if (alreadyZoomed) {
+          resetZoom();
+        } else {
+          const baseWidth = lbImg.naturalWidth || lbImg.getBoundingClientRect().width;
+          const zoomedWidth = Math.round(baseWidth * 1.2);
+          lbImg.classList.add('is-zoomed');
+          lbStage.classList.add('is-zoomed-stage');
+          lbImg.style.width = `${zoomedWidth}px`;
+          lbImg.style.height = 'auto';
+          lbStage.scrollTop = 0;
+          lbStage.scrollLeft = 0;
+        }
+      }
 
-    dotBtns.forEach((btn, idx) => {
-      btn.classList.toggle('active', idx === currentIndex);
-    });
-  }
+      function renderSlide(index) {
+        resetZoom();
+        currentIndex = (index + items.length) % items.length;
+        const item = items[currentIndex];
+        lbImg.src = item.src;
+        lbImg.alt = item.title;
+        lbTitle.textContent = item.title;
+        lbCounter.textContent = `${currentIndex + 1} / ${items.length}`;
+        lbCaption.textContent = item.caption || '';
+      }
 
-  renderPlate(0);
+      function openLightbox(index) {
+        renderSlide(index);
+        backdrop.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      }
 
-  stageEl?.addEventListener('click', (e) => {
-    const rect = stageEl.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
+      function closeLightbox() {
+        resetZoom();
+        backdrop.classList.remove('is-open');
+        document.body.style.overflow = '';
+        lbImg.src = '';
+      }
 
-    if (clickX >= rect.width / 2) {
-      renderPlate(currentIndex + 1);
-    } else {
-      renderPlate(currentIndex - 1);
-    }
-  });
+      triggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-index'));
+          openLightbox(idx);
+        });
+      });
 
-  bottomZoneEl?.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
+      lbImg?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleZoom();
+      });
 
-  dotBtns.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = Number(btn.getAttribute('data-index') || 0);
-      renderPlate(idx);
-    });
-  });
+      btnClose?.addEventListener('click', closeLightbox);
+      btnPrev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderSlide(currentIndex - 1);
+      });
+      btnNext?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderSlide(currentIndex + 1);
+      });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') renderPlate(currentIndex + 1);
-    if (e.key === 'ArrowLeft') renderPlate(currentIndex - 1);
-  });
-</script>
+      lbStage?.addEventListener('click', (e) => {
+        if (e.target === lbStage) {
+          closeLightbox();
+        }
+      });
 
-<style>
-  .caftan-viewer {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    background-color: #0b0b0b;
-    overflow: hidden;
-    user-select: none;
-  }
+      document.addEventListener('keydown', (e) => {
+        if (!backdrop?.classList.contains('is-open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') renderSlide(currentIndex - 1);
+        if (e.key === 'ArrowRight') renderSlide(currentIndex + 1);
+      });
+    </script>
 
-  .plate-stage {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 3rem;
-    box-sizing: border-box;
-    cursor: pointer;
-  }
-
-  .plate-img {
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    display: block;
-    pointer-events: none;
-  }
-
-  .bottom-proximity-zone {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 5.5rem;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 1.1rem;
-    box-sizing: border-box;
-    z-index: 12;
-    pointer-events: auto;
-  }
-
-  .caftan-dots {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.45rem;
-    max-width: 90vw;
-    padding: 0.45rem 0.8rem;
-    border-radius: 999px;
-    background: rgba(11, 11, 11, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(6px);
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.25s ease, transform 0.25s ease;
-    pointer-events: none;
-  }
-
-  .bottom-proximity-zone:hover .caftan-dots,
-  .bottom-proximity-zone:focus-within .caftan-dots {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .dot-btn {
-    position: relative;
-    width: 0.85rem;
-    height: 1.1rem;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dot-btn::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: rgba(184, 180, 172, 0.28);
-    transition: transform 0.2s ease, background-color 0.2s ease;
-  }
-
-  .dot-btn:hover::before,
-  .dot-btn:focus-visible::before {
-    background: rgba(212, 185, 138, 0.8);
-    transform: scale(1.25);
-  }
-
-  .dot-btn.active::before {
-    background: #d4b98a;
-    transform: scale(1.25);
-  }
-
-  .dot-num {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translate(-50%, 2px);
-    margin-bottom: 0.25rem;
-    padding: 0.12rem 0.35rem;
-    border-radius: 4px;
-    background: rgba(15, 15, 15, 0.92);
-    border: 1px solid rgba(212, 185, 138, 0.25);
-    color: #d4b98a;
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-    opacity: 0;
-    pointer-events: none;
-    white-space: nowrap;
-    transition: opacity 0.16s ease, transform 0.16s ease;
-  }
-
-  .dot-btn:hover .dot-num,
-  .dot-btn:focus-visible .dot-num {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-</style>
+  </body>
+</html>

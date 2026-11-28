@@ -105,6 +105,11 @@ const moroccoSelected = [
         overflow: auto;
       }
 
+      .lightbox-stage.is-zoomed-stage {
+        display: block;
+        padding: 1.5rem 4.5rem;
+      }
+
       .lightbox-stage img {
         max-width: 100%;
         max-height: 100%;
@@ -119,8 +124,8 @@ const moroccoSelected = [
       .lightbox-stage img.is-zoomed {
         max-width: none;
         max-height: none;
-        width: auto;
         height: auto;
+        margin: 0 auto;
         cursor: zoom-out;
         box-shadow: none;
       }
@@ -265,7 +270,29 @@ const moroccoSelected = [
 
       function resetZoom() {
         lbImg?.classList.remove('is-zoomed');
+        lbStage?.classList.remove('is-zoomed-stage');
+        if (lbImg) {
+          lbImg.style.width = '';
+          lbImg.style.height = '';
+        }
         if (lbStage) {
+          lbStage.scrollTop = 0;
+          lbStage.scrollLeft = 0;
+        }
+      }
+
+      function toggleZoom() {
+        if (!lbImg || !lbStage) return;
+        const alreadyZoomed = lbImg.classList.contains('is-zoomed');
+        if (alreadyZoomed) {
+          resetZoom();
+        } else {
+          const baseWidth = lbImg.naturalWidth || lbImg.getBoundingClientRect().width;
+          const zoomedWidth = Math.round(baseWidth * 1.2);
+          lbImg.classList.add('is-zoomed');
+          lbStage.classList.add('is-zoomed-stage');
+          lbImg.style.width = `${zoomedWidth}px`;
+          lbImg.style.height = 'auto';
           lbStage.scrollTop = 0;
           lbStage.scrollLeft = 0;
         }
@@ -304,7 +331,7 @@ const moroccoSelected = [
 
       lbImg?.addEventListener('click', (e) => {
         e.stopPropagation();
-        lbImg.classList.toggle('is-zoomed');
+        toggleZoom();
       });
 
       btnClose?.addEventListener('click', closeLightbox);
