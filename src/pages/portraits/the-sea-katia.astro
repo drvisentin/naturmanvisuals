@@ -22,6 +22,35 @@ const photosJson = JSON.stringify(photos);
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; padding: 0; background: #141210; color: #c8c4bc; font-family: 'Montserrat', sans-serif; font-weight: 300; }
+
+      .top-back-link {
+        position: fixed;
+        top: 1.15rem;
+        left: 1.25rem;
+        z-index: 60;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.85rem;
+        background: rgba(20, 18, 16, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(6px);
+        color: #d8d4cc;
+        text-decoration: none;
+        font-size: 0.68rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      }
+      .top-back-link:hover {
+        color: #d4b98a;
+        border-color: rgba(212, 185, 138, 0.55);
+        background: rgba(20, 18, 16, 0.92);
+      }
+      body.lightbox-open .top-back-link {
+        display: none;
+      }
+
       .poster-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 0.4rem; }
       .poster-frame { position: relative; width: 100%; max-width: 1520px; height: 96vh; min-height: 520px; background: #191614; border: 1px solid rgba(255,255,255,0.08); padding: 0.15rem; overflow: hidden; }
       .poster-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -61,6 +90,8 @@ const photosJson = JSON.stringify(photos);
     </style>
   </head>
   <body id="sea-katia-page" data-photos={photosJson}>
+    <a href="/" class="top-back-link" aria-label="Back to Home">&larr; Back to Home</a>
+
     <section id="poster" class="poster-screen">
       <div class="poster-frame">
         <img src={posterPhoto.src4k} alt="The sea" />
@@ -223,6 +254,7 @@ const photosJson = JSON.stringify(photos);
       function openLightbox(index) {
         renderPhoto(index, false);
         lightbox?.classList.add('open');
+        document.body.classList.add('lightbox-open');
         document.body.style.overflow = 'hidden';
       }
 
@@ -235,6 +267,7 @@ const photosJson = JSON.stringify(photos);
         }
         lbStage?.classList.remove('pan-mode', 'native-full', 'dragging');
         lightbox?.classList.remove('open');
+        document.body.classList.remove('lightbox-open');
         document.body.style.overflow = '';
       }
 

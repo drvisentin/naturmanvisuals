@@ -381,8 +381,12 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
       const triggers = document.querySelectorAll('.thumb-btn');
 
       let currentIndex = 0;
+      let wheelScale = 1;
+      const MIN_WHEEL_ZOOM = 1;
+      const MAX_WHEEL_ZOOM = 1.5;
 
       function resetZoom() {
+        wheelScale = 1;
         lbImg?.classList.remove('is-zoomed');
         lbStage?.classList.remove('is-zoomed-stage');
         if (lbImg) {
@@ -395,6 +399,22 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
         }
       }
 
+      function applyWheelZoom(nextScale) {
+        if (!lbImg || !lbStage) return;
+        const clamped = Math.max(MIN_WHEEL_ZOOM, Math.min(MAX_WHEEL_ZOOM, Number(nextScale.toFixed(2))));
+        if (clamped <= 1) {
+          resetZoom();
+          return;
+        }
+        wheelScale = clamped;
+        const baseWidth = lbImg.naturalWidth || lbImg.getBoundingClientRect().width;
+        const zoomedWidth = Math.round(baseWidth * wheelScale);
+        lbImg.classList.add('is-zoomed');
+        lbStage.classList.add('is-zoomed-stage');
+        lbImg.style.width = `${zoomedWidth}px`;
+        lbImg.style.height = 'auto';
+      }
+
       function toggleZoom() {
         if (!lbImg || !lbStage) return;
         const alreadyZoomed = lbImg.classList.contains('is-zoomed');
@@ -403,6 +423,7 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
         } else {
           const baseWidth = lbImg.naturalWidth || lbImg.getBoundingClientRect().width;
           const zoomedWidth = Math.round(baseWidth * 1.2);
+          wheelScale = 1.2;
           lbImg.classList.add('is-zoomed');
           lbStage.classList.add('is-zoomed-stage');
           lbImg.style.width = `${zoomedWidth}px`;
@@ -447,6 +468,14 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
         e.stopPropagation();
         toggleZoom();
       });
+
+      lbStage?.addEventListener('wheel', (e) => {
+        if (!backdrop?.classList.contains('is-open')) return;
+        e.preventDefault();
+        const current = lbImg?.classList.contains('is-zoomed') ? wheelScale : 1;
+        const step = e.deltaY < 0 ? 0.05 : -0.05;
+        applyWheelZoom(current + step);
+      }, { passive: false });
 
       btnClose?.addEventListener('click', closeLightbox);
       btnPrev?.addEventListener('click', (e) => {
