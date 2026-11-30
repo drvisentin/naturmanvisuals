@@ -71,6 +71,7 @@ const photosJson = JSON.stringify(photos);
       .photo-card:hover { border-color: rgba(212,185,138,0.45); }
       .photo-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
       .photo-caption { margin-top: 0.65rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: #8c8881; display: flex; justify-content: space-between; }
+
       .lightbox { position: fixed; inset: 0; background: rgba(12,10,9,0.96); z-index: 100; display: none; flex-direction: column; }
       .lightbox.open { display: flex; }
       .lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08); background: #141210; flex-wrap: wrap; }
@@ -78,11 +79,28 @@ const photosJson = JSON.stringify(photos);
       .lightbox-controls { display: flex; align-items: center; gap: 0.6rem; }
       .lb-btn { background: transparent; border: 1px solid rgba(255,255,255,0.16); color: #d8d4cc; padding: 0.42rem 0.85rem; font-family: inherit; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
       .lb-btn:hover, .lb-btn.active { border-color: #d4b98a; color: #d4b98a; }
+
       .lightbox-stage { position: relative; flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 0.2rem; }
+      .lightbox-stage.can-zoom-in .lightbox-img { cursor: zoom-in; }
       .lightbox-stage.pan-mode { display: block; cursor: grab; }
       .lightbox-stage.pan-mode.dragging { cursor: grabbing; }
-      .lightbox-img { max-width: 99vw; max-height: calc(100vh - 3.6rem); width: auto; height: auto; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
-      .lightbox-stage.native-full .lightbox-img { max-width: none; max-height: none; }
+      .lightbox-img {
+        width: auto;
+        height: auto;
+        max-width: none;
+        max-height: none;
+        object-fit: contain;
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+        will-change: width, height, opacity;
+        opacity: 1;
+        transition: opacity 0.22s ease;
+      }
+      .lightbox-img.swapping {
+        opacity: 0.82;
+      }
+
       .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(20,18,16,0.65); border: 1px solid rgba(255,255,255,0.14); color: #d8d4cc; font-size: 1.2rem; width: 2.4rem; height: 3.2rem; cursor: pointer; z-index: 110; }
       .nav-arrow:hover { border-color: #d4b98a; color: #d4b98a; }
       .nav-prev { left: 0.5rem; }
@@ -106,7 +124,7 @@ const photosJson = JSON.stringify(photos);
       <div class="gallery-header">
         <a href="/" class="back-link">&larr; Back to Home</a>
         <h2 class="gallery-heading">The Sea - Katia</h2>
-        <span class="gallery-count">{totalPhotos} Photographs · 4K &amp; Full</span>
+        <span class="gallery-count">{totalPhotos} Photographs · Full</span>
       </div>
       <div class="photo-grid">
         {photos.map((photo) => (
@@ -125,14 +143,13 @@ const photosJson = JSON.stringify(photos);
       <div class="lightbox-bar">
         <div id="lb-title" class="lightbox-info">The Sea - Katia 01</div>
         <div class="lightbox-controls">
-          <button type="button" id="lb-full-btn" class="lb-btn">Load Full Original</button>
-          <button type="button" id="lb-reset-btn" class="lb-btn">Fit / Reset</button>
+          <button type="button" id="lb-reset-btn" class="lb-btn">Reset 0.35x</button>
           <button type="button" id="lb-close-btn" class="lb-btn">Close &times;</button>
         </div>
       </div>
 
       <button type="button" id="lb-prev-btn" class="nav-arrow nav-prev" aria-label="Previous photo">&lsaquo;</button>
-      <div id="lb-stage" class="lightbox-stage">
+      <div id="lb-stage" class="lightbox-stage can-zoom-in">
         <img id="lb-img" class="lightbox-img" src="" alt="" />
       </div>
       <button type="button" id="lb-next-btn" class="nav-arrow nav-next" aria-label="Next photo">&rsaquo;</button>
@@ -150,19 +167,31 @@ const photosJson = JSON.stringify(photos);
       const lbStage = document.getElementById('lb-stage');
       const lbImg = document.getElementById('lb-img');
       const lbTitle = document.getElementById('lb-title');
-      const lbFullBtn = document.getElementById('lb-full-btn');
       const lbResetBtn = document.getElementById('lb-reset-btn');
       const lbCloseBtn = document.getElementById('lb-close-btn');
       const lbPrevBtn = document.getElementById('lb-prev-btn');
       const lbNextBtn = document.getElementById('lb-next-btn');
 
+      const INITIAL_SCALE = 0.35;
+      const MIN_SCALE = 0.25;
+      const MAX_SCALE = 1.0;
+      const PREVIEW_4K_MAX_MS = 3500;
+
+      const fullReadyCache = new Map();
+      const fullFailedCache = new Set();
+
       let currentIndex = 0;
-      let useFullOriginal = false;
-      let wheelScale = 1;
-      let baseWidth = 0;
-      let baseHeight = 0;
+      let renderToken = 0;
+
+      let zoomScale = INITIAL_SCALE;
+      let activeSourceType = '4k';
+      let previewTimerId = null;
+
+      let natWidth = 0;
+      let natHeight = 0;
 
       let isDragging = false;
+      let wasDragged = false;
       let dragStartX = 0;
       let dragStartY = 0;
       let scrollStartLeft = 0;
@@ -172,100 +201,233 @@ const photosJson = JSON.stringify(photos);
         galleryEl?.scrollIntoView({ behavior: 'smooth' });
       });
 
-      function applyViewSizing() {
-        if (!(lbImg instanceof HTMLImageElement) || !lbStage) return;
-
-        lbStage.classList.toggle('native-full', useFullOriginal);
-
-        if (wheelScale === 1 && !useFullOriginal) {
-          lbImg.style.width = '';
-          lbImg.style.height = '';
-          lbStage.classList.remove('pan-mode');
-          lbResetBtn?.classList.remove('active');
-          return;
+      function clearPreviewTimer() {
+        if (previewTimerId !== null) {
+          window.clearTimeout(previewTimerId);
+          previewTimerId = null;
         }
-
-        if (baseWidth > 0 && baseHeight > 0) {
-          lbImg.style.width = `${Math.round(baseWidth * wheelScale)}px`;
-          lbImg.style.height = `${Math.round(baseHeight * wheelScale)}px`;
-        }
-
-        const needsScroll =
-          useFullOriginal ||
-          wheelScale > 1 ||
-          lbImg.offsetWidth > lbStage.clientWidth ||
-          lbImg.offsetHeight > lbStage.clientHeight;
-
-        lbStage.classList.toggle('pan-mode', needsScroll);
-        lbResetBtn?.classList.toggle('active', wheelScale !== 1 || useFullOriginal);
       }
 
-      function captureBaseSize() {
-        if (!(lbImg instanceof HTMLImageElement)) return;
-        lbImg.style.width = '';
-        lbImg.style.height = '';
-        if (useFullOriginal) {
-          baseWidth = lbImg.naturalWidth || lbImg.clientWidth;
-          baseHeight = lbImg.naturalHeight || lbImg.clientHeight;
-        } else {
-          baseWidth = lbImg.clientWidth || lbImg.naturalWidth;
-          baseHeight = lbImg.clientHeight || lbImg.naturalHeight;
-        }
-        applyViewSizing();
+      function getCurrentPhoto() {
+        return photos[currentIndex] || null;
       }
 
       function updateTitle() {
-        if (!lbTitle || !photos.length) return;
-        const item = photos[currentIndex];
-        const sourceLabel = useFullOriginal ? 'FULL ORIGINAL' : '4K';
-        const zoomPct = Math.round(wheelScale * 100);
-        lbTitle.textContent = `${item.title} (${currentIndex + 1}/${photos.length}) · ${sourceLabel} · ${zoomPct}%`;
+        const item = getCurrentPhoto();
+        if (!lbTitle || !item) return;
+        const sourceLabel = activeSourceType === 'full' ? 'FULL' : '4K PREVIEW';
+        const zoomPct = Math.round(zoomScale * 100);
+        const resLabel = natWidth && natHeight ? ` (${natWidth}x${natHeight})` : '';
+        lbTitle.textContent = `${item.title} (${currentIndex + 1}/${photos.length}) · ${sourceLabel}${resLabel} · ${zoomPct}%`;
       }
 
-      function renderPhoto(index, keepFullMode = false) {
-        if (!photos.length) return;
-        currentIndex = (index + photos.length) % photos.length;
-        const item = photos[currentIndex];
-        if (!keepFullMode) {
-          useFullOriginal = false;
-        }
-        wheelScale = 1;
-        if (lbStage) {
-          lbStage.scrollTop = 0;
-          lbStage.scrollLeft = 0;
-        }
-        if (lbFullBtn) {
-          lbFullBtn.classList.toggle('active', useFullOriginal);
-          lbFullBtn.textContent = useFullOriginal ? 'Using Full Original' : 'Load Full Original';
-        }
+      function syncStageState() {
+        if (!lbStage || !(lbImg instanceof HTMLImageElement)) return;
+        const canZoomMore = zoomScale < MAX_SCALE - 0.01;
+        const needsPan =
+          lbImg.offsetWidth > lbStage.clientWidth + 2 ||
+          lbImg.offsetHeight > lbStage.clientHeight + 2;
+
+        lbStage.classList.toggle('pan-mode', needsPan);
+        lbStage.classList.toggle('can-zoom-in', !needsPan && canZoomMore);
+        lbResetBtn?.classList.toggle('active', Math.abs(zoomScale - INITIAL_SCALE) > 0.01);
+      }
+
+      function applyZoom(anchorClientX = null, anchorClientY = null) {
+        if (!lbStage || !(lbImg instanceof HTMLImageElement)) return;
+
+        const w = natWidth || lbImg.naturalWidth || 1200;
+        const h = natHeight || lbImg.naturalHeight || 800;
+
+        const oldWidth = lbImg.offsetWidth || Math.round(w * zoomScale);
+        const oldHeight = lbImg.offsetHeight || Math.round(h * zoomScale);
+
+        const targetWidth = Math.max(80, Math.round(w * zoomScale));
+        const targetHeight = Math.max(80, Math.round(h * zoomScale));
+
+        const stageRect = lbStage.getBoundingClientRect();
+        const focusX =
+          anchorClientX !== null
+            ? anchorClientX - stageRect.left + lbStage.scrollLeft
+            : lbStage.scrollLeft + lbStage.clientWidth / 2;
+        const focusY =
+          anchorClientY !== null
+            ? anchorClientY - stageRect.top + lbStage.scrollTop
+            : lbStage.scrollTop + lbStage.clientHeight / 2;
+
+        const relX = oldWidth > 0 ? focusX / oldWidth : 0.5;
+        const relY = oldHeight > 0 ? focusY / oldHeight : 0.5;
+
+        lbImg.style.width = `${targetWidth}px`;
+        lbImg.style.height = `${targetHeight}px`;
+
+        syncStageState();
+
+        const newFocusX = relX * targetWidth;
+        const newFocusY = relY * targetHeight;
+
+        const desiredLeft =
+          anchorClientX !== null
+            ? newFocusX - (anchorClientX - stageRect.left)
+            : newFocusX - lbStage.clientWidth / 2;
+        const desiredTop =
+          anchorClientY !== null
+            ? newFocusY - (anchorClientY - stageRect.top)
+            : newFocusY - lbStage.clientHeight / 2;
+
+        lbStage.scrollLeft = Math.max(0, desiredLeft);
+        lbStage.scrollTop = Math.max(0, desiredTop);
+      }
+
+      function applyVerifiedFull(item, token, dims) {
+        if (token !== renderToken || currentIndex !== item.index) return;
+        clearPreviewTimer();
+        activeSourceType = 'full';
+        natWidth = dims.naturalWidth || natWidth;
+        natHeight = dims.naturalHeight || natHeight;
+
         if (lbImg instanceof HTMLImageElement) {
-          lbImg.style.width = '';
-          lbImg.style.height = '';
-          lbImg.onload = () => {
-            captureBaseSize();
+          lbImg.classList.add('swapping');
+          window.requestAnimationFrame(() => {
+            if (token !== renderToken) return;
+            lbImg.onload = () => {
+              if (token !== renderToken) return;
+              natWidth = lbImg.naturalWidth || natWidth;
+              natHeight = lbImg.naturalHeight || natHeight;
+              applyZoom();
+              updateTitle();
+              window.requestAnimationFrame(() => {
+                lbImg.classList.remove('swapping');
+              });
+            };
+            lbImg.src = item.srcFull;
+            applyZoom();
             updateTitle();
+          });
+        }
+      }
+
+      function renderPhoto(index) {
+        if (!photos.length) return;
+        clearPreviewTimer();
+
+        currentIndex = (index + photos.length) % photos.length;
+        renderToken += 1;
+        const token = renderToken;
+        const item = photos[currentIndex];
+
+        zoomScale = INITIAL_SCALE;
+
+        if (lbStage) {
+          lbStage.scrollLeft = 0;
+          lbStage.scrollTop = 0;
+          lbStage.classList.remove('pan-mode', 'dragging');
+          lbStage.classList.add('can-zoom-in');
+        }
+        lbResetBtn?.classList.remove('active');
+
+        const cachedFull = fullReadyCache.get(item.srcFull);
+        if (cachedFull) {
+          activeSourceType = 'full';
+          natWidth = cachedFull.naturalWidth;
+          natHeight = cachedFull.naturalHeight;
+          if (lbImg instanceof HTMLImageElement) {
+            lbImg.classList.remove('swapping');
+            lbImg.onload = () => {
+              if (token !== renderToken) return;
+              natWidth = lbImg.naturalWidth || natWidth;
+              natHeight = lbImg.naturalHeight || natHeight;
+              applyZoom();
+              updateTitle();
+            };
+            lbImg.src = item.srcFull;
+            lbImg.alt = item.title;
+            applyZoom();
+          }
+          updateTitle();
+          return;
+        }
+
+        activeSourceType = '4k';
+        if (lbImg instanceof HTMLImageElement) {
+          lbImg.classList.remove('swapping');
+          lbImg.onload = () => {
+            if (token !== renderToken) return;
+            if (activeSourceType !== 'full') {
+              natWidth = lbImg.naturalWidth || natWidth;
+              natHeight = lbImg.naturalHeight || natHeight;
+              applyZoom();
+              updateTitle();
+            }
           };
-          lbImg.src = useFullOriginal ? item.srcFull : item.src4k;
+          lbImg.src = item.src4k;
           lbImg.alt = item.title;
         }
         updateTitle();
+
+        if (fullFailedCache.has(item.srcFull)) {
+          return;
+        }
+
+        const loader = new Image();
+        loader.decoding = 'async';
+        loader.onload = () => {
+          const finalize = () => {
+            const dims = {
+              naturalWidth: loader.naturalWidth || 0,
+              naturalHeight: loader.naturalHeight || 0,
+            };
+            fullReadyCache.set(item.srcFull, dims);
+            if (token !== renderToken) return;
+            applyVerifiedFull(item, token, dims);
+          };
+
+          if (typeof loader.decode === 'function') {
+            loader.decode().then(finalize).catch(finalize);
+          } else {
+            finalize();
+          }
+        };
+        loader.onerror = () => {
+          fullFailedCache.add(item.srcFull);
+          if (token !== renderToken) return;
+          clearPreviewTimer();
+          activeSourceType = '4k';
+          updateTitle();
+        };
+        loader.src = item.srcFull;
+
+        previewTimerId = window.setTimeout(() => {
+          if (token !== renderToken) return;
+          const nowReady = fullReadyCache.get(item.srcFull);
+          if (nowReady) {
+            applyVerifiedFull(item, token, nowReady);
+          }
+        }, PREVIEW_4K_MAX_MS);
       }
 
       function openLightbox(index) {
-        renderPhoto(index, false);
         lightbox?.classList.add('open');
         document.body.classList.add('lightbox-open');
         document.body.style.overflow = 'hidden';
+        renderPhoto(index);
       }
 
       function closeLightbox() {
-        useFullOriginal = false;
-        wheelScale = 1;
+        renderToken += 1;
+        clearPreviewTimer();
+        zoomScale = INITIAL_SCALE;
+        activeSourceType = '4k';
+        natWidth = 0;
+        natHeight = 0;
         if (lbImg instanceof HTMLImageElement) {
+          lbImg.classList.remove('swapping');
           lbImg.style.width = '';
           lbImg.style.height = '';
+          lbImg.src = '';
         }
-        lbStage?.classList.remove('pan-mode', 'native-full', 'dragging');
+        lbStage?.classList.remove('pan-mode', 'dragging');
+        lbStage?.classList.add('can-zoom-in');
         lightbox?.classList.remove('open');
         document.body.classList.remove('lightbox-open');
         document.body.style.overflow = '';
@@ -278,23 +440,28 @@ const photosJson = JSON.stringify(photos);
         });
       });
 
-      lbFullBtn?.addEventListener('click', () => {
-        useFullOriginal = !useFullOriginal;
-        renderPhoto(currentIndex, true);
+      lbResetBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        zoomScale = INITIAL_SCALE;
+        applyZoom();
+        updateTitle();
       });
 
-      lbResetBtn?.addEventListener('click', () => {
-        wheelScale = 1;
-        useFullOriginal = false;
-        if (lbFullBtn) {
-          lbFullBtn.classList.remove('active');
-          lbFullBtn.textContent = 'Load Full Original';
+      lbImg?.addEventListener('click', (e) => {
+        if (wasDragged) {
+          wasDragged = false;
+          return;
         }
-        if (lbStage) {
-          lbStage.scrollTop = 0;
-          lbStage.scrollLeft = 0;
+        e.stopPropagation();
+        const item = getCurrentPhoto();
+        if (item && activeSourceType !== 'full') {
+          const readyDims = fullReadyCache.get(item.srcFull);
+          if (readyDims) {
+            applyVerifiedFull(item, renderToken, readyDims);
+          }
         }
-        captureBaseSize();
+        zoomScale = Math.min(MAX_SCALE, Number((zoomScale + 0.35).toFixed(2)));
+        applyZoom(e.clientX, e.clientY);
         updateTitle();
       });
 
@@ -303,18 +470,18 @@ const photosJson = JSON.stringify(photos);
         (e) => {
           if (!lightbox?.classList.contains('open')) return;
           e.preventDefault();
-          if (!baseWidth || !baseHeight) captureBaseSize();
-          const step = e.deltaY < 0 ? 0.15 : -0.15;
-          wheelScale = Math.min(4, Math.max(0.35, Number((wheelScale + step).toFixed(2))));
-          applyViewSizing();
+          const step = e.deltaY < 0 ? 0.05 : -0.05;
+          zoomScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number((zoomScale + step).toFixed(2))));
+          applyZoom(e.clientX, e.clientY);
           updateTitle();
         },
         { passive: false }
       );
 
       lbStage?.addEventListener('mousedown', (e) => {
-        if (!lbStage.classList.contains('pan-mode')) return;
+        if (e.button !== 0 || !lbStage.classList.contains('pan-mode')) return;
         isDragging = true;
+        wasDragged = false;
         lbStage.classList.add('dragging');
         dragStartX = e.clientX;
         dragStartY = e.clientY;
@@ -324,8 +491,13 @@ const photosJson = JSON.stringify(photos);
 
       window.addEventListener('mousemove', (e) => {
         if (!isDragging || !lbStage) return;
-        lbStage.scrollLeft = scrollStartLeft - (e.clientX - dragStartX);
-        lbStage.scrollTop = scrollStartTop - (e.clientY - dragStartY);
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          wasDragged = true;
+        }
+        lbStage.scrollLeft = scrollStartLeft - dx;
+        lbStage.scrollTop = scrollStartTop - dy;
       });
 
       window.addEventListener('mouseup', () => {
@@ -334,23 +506,21 @@ const photosJson = JSON.stringify(photos);
         lbStage?.classList.remove('dragging');
       });
 
-      lbImg?.addEventListener('dblclick', () => {
-        wheelScale = wheelScale === 1 ? 1.75 : 1;
-        if (!baseWidth || !baseHeight) captureBaseSize();
-        applyViewSizing();
-        updateTitle();
+      window.addEventListener('resize', () => {
+        if (!lightbox?.classList.contains('open')) return;
+        applyZoom();
       });
 
       lbCloseBtn?.addEventListener('click', closeLightbox);
 
       lbPrevBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        renderPhoto(currentIndex - 1, useFullOriginal);
+        renderPhoto(currentIndex - 1);
       });
 
       lbNextBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        renderPhoto(currentIndex + 1, useFullOriginal);
+        renderPhoto(currentIndex + 1);
       });
 
       lightbox?.addEventListener('click', (e) => {
@@ -359,9 +529,17 @@ const photosJson = JSON.stringify(photos);
 
       document.addEventListener('keydown', (e) => {
         if (!lightbox?.classList.contains('open')) return;
-        if (e.key === 'Escape') closeLightbox();
-        if (e.key === 'ArrowLeft') renderPhoto(currentIndex - 1, useFullOriginal);
-        if (e.key === 'ArrowRight') renderPhoto(currentIndex + 1, useFullOriginal);
+        if (e.key === 'Escape') {
+          if (Math.abs(zoomScale - INITIAL_SCALE) > 0.01) {
+            zoomScale = INITIAL_SCALE;
+            applyZoom();
+            updateTitle();
+          } else {
+            closeLightbox();
+          }
+        }
+        if (e.key === 'ArrowLeft') renderPhoto(currentIndex - 1);
+        if (e.key === 'ArrowRight') renderPhoto(currentIndex + 1);
       });
     </script>
   </body>

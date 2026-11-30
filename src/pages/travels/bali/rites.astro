@@ -17,6 +17,8 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
   <main class="rites-viewer">
     <a href="/travels/bali" class="back-link">← Bali Menu</a>
 
+    <button type="button" id="prevPlateBtn" class="nav-arrow nav-prev" aria-label="Previous plate">&lsaquo;</button>
+
     <div class="plate-stage" id="plateStage">
       <img
         id="plateImage"
@@ -25,6 +27,8 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
         class="plate-img"
       />
     </div>
+
+    <button type="button" id="nextPlateBtn" class="nav-arrow nav-next" aria-label="Next plate">&rsaquo;</button>
 
     <div class="bottom-proximity-zone" id="bottomZone" aria-label="Plate selector">
       <nav class="rites-dots" aria-label="Plates">
@@ -44,19 +48,78 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
 </Layout>
 
 <script define:vars={{ plates }}>
+  const MIN_ZOOM = 1.0;
+  const MAX_ZOOM = 1.3;
+
   let currentIndex = 0;
+  let zoomScale = MIN_ZOOM;
+
+  let isDragging = false;
+  let wasDragged = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let scrollStartLeft = 0;
+  let scrollStartTop = 0;
 
   const imgEl = document.getElementById('plateImage');
   const stageEl = document.getElementById('plateStage');
+  const prevBtn = document.getElementById('prevPlateBtn');
+  const nextBtn = document.getElementById('nextPlateBtn');
   const bottomZoneEl = document.getElementById('bottomZone');
   const dotBtns = Array.from(document.querySelectorAll('.dot-btn'));
+
+  function applyZoom(anchorClientX = null, anchorClientY = null) {
+    if (!(imgEl instanceof HTMLImageElement) || !stageEl) return;
+
+    if (zoomScale <= MIN_ZOOM + 0.005) {
+      zoomScale = MIN_ZOOM;
+      imgEl.style.transform = '';
+      imgEl.style.transformOrigin = '';
+      stageEl.scrollLeft = 0;
+      stageEl.scrollTop = 0;
+      stageEl.classList.remove('zoomed', 'dragging');
+      return;
+    }
+
+    const rect = imgEl.getBoundingClientRect();
+    const stageRect = stageEl.getBoundingClientRect();
+
+    const focusX =
+      anchorClientX !== null
+        ? Math.min(Math.max(0, (anchorClientX - rect.left) / Math.max(1, rect.width)), 1)
+        : 0.5;
+    const focusY =
+      anchorClientY !== null
+        ? Math.min(Math.max(0, (anchorClientY - rect.top) / Math.max(1, rect.height)), 1)
+        : 0.5;
+
+    imgEl.style.transformOrigin = `${Math.round(focusX * 100)}% ${Math.round(focusY * 100)}%`;
+    imgEl.style.transform = `scale(${zoomScale})`;
+    stageEl.classList.add('zoomed');
+
+    if (anchorClientX !== null && anchorClientY !== null) {
+      const targetLeft =
+        rect.left - stageRect.left + stageEl.scrollLeft + rect.width * focusX * (zoomScale - 1) - (anchorClientX - stageRect.left);
+      const targetTop =
+        rect.top - stageRect.top + stageEl.scrollTop + rect.height * focusY * (zoomScale - 1) - (anchorClientY - stageRect.top);
+      stageEl.scrollLeft = Math.max(0, targetLeft);
+      stageEl.scrollTop = Math.max(0, targetTop);
+    }
+  }
+
+  function resetZoom() {
+    zoomScale = MIN_ZOOM;
+    applyZoom();
+  }
 
   function renderPlate(index) {
     const total = plates.length;
     currentIndex = ((index % total) + total) % total;
     const plate = plates[currentIndex];
 
-    if (imgEl) {
+    resetZoom();
+
+    if (imgEl instanceof HTMLImageElement) {
       imgEl.src = plate.src;
       imgEl.alt = plate.alt;
     }
@@ -66,10 +129,25 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     });
   }
 
-  // Avvio diretto su 01.avif
   renderPlate(0);
 
+  prevBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    renderPlate(currentIndex - 1);
+  });
+
+  nextBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    renderPlate(currentIndex + 1);
+  });
+
   stageEl?.addEventListener('click', (e) => {
+    if (wasDragged) {
+      wasDragged = false;
+      return;
+    }
+    if (zoomScale > MIN_ZOOM + 0.01) return;
+
     const rect = stageEl.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
 
@@ -78,6 +156,45 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     } else {
       renderPlate(currentIndex - 1);
     }
+  });
+
+  stageEl?.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      zoomScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((zoomScale + step).toFixed(2))));
+      applyZoom(e.clientX, e.clientY);
+    },
+    { passive: false }
+  );
+
+  stageEl?.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || zoomScale <= MIN_ZOOM + 0.01 || !stageEl) return;
+    isDragging = true;
+    wasDragged = false;
+    stageEl.classList.add('dragging');
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    scrollStartLeft = stageEl.scrollLeft;
+    scrollStartTop = stageEl.scrollTop;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging || !stageEl) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      wasDragged = true;
+    }
+    stageEl.scrollLeft = scrollStartLeft - dx;
+    stageEl.scrollTop = scrollStartTop - dy;
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    stageEl?.classList.remove('dragging');
   });
 
   bottomZoneEl?.addEventListener('click', (e) => {
@@ -95,6 +212,7 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') renderPlate(currentIndex + 1);
     if (e.key === 'ArrowLeft') renderPlate(currentIndex - 1);
+    if (e.key === 'Escape' && zoomScale > MIN_ZOOM + 0.01) resetZoom();
   });
 </script>
 
@@ -124,15 +242,58 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     color: #d4b98a;
   }
 
+  .nav-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 14;
+    background: rgba(15, 15, 15, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(216, 212, 204, 0.78);
+    font-size: 1.5rem;
+    line-height: 1;
+    width: 2.5rem;
+    height: 3.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .nav-arrow:hover {
+    color: #d4b98a;
+    border-color: rgba(212, 185, 138, 0.55);
+    background: rgba(15, 15, 15, 0.85);
+  }
+
+  .nav-prev {
+    left: 1rem;
+  }
+
+  .nav-next {
+    right: 1rem;
+  }
+
   .plate-stage {
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem 3rem;
+    padding: 2rem 3.5rem;
     box-sizing: border-box;
+    overflow: hidden;
     cursor: pointer;
+  }
+
+  .plate-stage.zoomed {
+    overflow: auto;
+    cursor: grab;
+  }
+
+  .plate-stage.zoomed.dragging {
+    cursor: grabbing;
   }
 
   .plate-img {
@@ -143,6 +304,8 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     object-fit: contain;
     display: block;
     pointer-events: none;
+    transform-origin: center center;
+    transition: transform 0.12s ease-out;
   }
 
   .bottom-proximity-zone {
