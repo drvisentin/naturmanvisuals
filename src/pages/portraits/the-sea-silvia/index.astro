@@ -12,11 +12,11 @@ const firstCenterYpx = 644;
 const stepYpx = 220;
 
 const menuItems = [
-  { label: 'The gazebo', href: '/portraits/the-sea-silvia/gazebo' },
-  { label: 'The beach', href: '/portraits/the-sea-silvia/beach' },
   { label: 'The water', href: '/portraits/the-sea-silvia/water' },
   { label: 'Black & White', href: '/portraits/the-sea-silvia/bw' },
   { label: 'Long exposure', href: '/portraits/the-sea-silvia/long' },
+  { label: 'The beach', href: '/portraits/the-sea-silvia/beach' },
+  { label: 'The gazebo', href: '/portraits/the-sea-silvia/gazebo' },
 ].map((item, idx) => {
   const cy = firstCenterYpx + idx * stepYpx;
   const leftPx = centerXpx - boxWidthPx / 2;
