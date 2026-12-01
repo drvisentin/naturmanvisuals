@@ -10,6 +10,8 @@ const {
   autohideSidebar = false,
   footerLabel = 'NATURMANVISUALS',
 } = Astro.props;
+
+const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -34,10 +36,26 @@ const {
 
       <nav class="sidebar-nav" aria-label="Primary navigation">
         <span class="nav-section-title">Portraits</span>
-        <a href="/portraits/black-caftan">Black Caftan</a>
+        <a
+          href="/portraits/black-caftan"
+          class:list={[{ 'is-active': currentPath.startsWith('/portraits/black-caftan') }]}
+        >
+          Black Caftan
+        </a>
+        <a
+          href="/portraits/india/janhavi"
+          class:list={[{ 'is-active': currentPath.startsWith('/portraits/india/janhavi') }]}
+        >
+          Janhavi — India
+        </a>
 
         <span class="nav-section-title">Travels</span>
-        <a href="/travels/bali">Bali</a>
+        <a
+          href="/travels/bali"
+          class:list={[{ 'is-active': currentPath.startsWith('/travels/bali') }]}
+        >
+          Bali
+        </a>
       </nav>
 
       <div class="sidebar-footer">{footerLabel}</div>
@@ -251,7 +269,8 @@ const {
   }
 
   .sidebar-nav a:hover,
-  .sidebar-nav a:focus-visible {
+  .sidebar-nav a:focus-visible,
+  .sidebar-nav a.is-active {
     color: var(--nav-link-hover);
     transform: translateX(4px);
   }
