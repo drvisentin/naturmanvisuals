@@ -48,6 +48,12 @@ const currentPath = Astro.url.pathname;
         >
           Janhavi — India
         </a>
+        <a
+          href="/portraits/the-body/the-body"
+          class:list={[{ 'is-active': currentPath.startsWith('/portraits/the-body') }]}
+        >
+          The Body — Silvia Melter
+        </a>
 
         <span class="nav-section-title">Travels</span>
         <a

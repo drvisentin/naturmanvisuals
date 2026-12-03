@@ -1,0 +1,546 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const coverSrc = '/images/the-body/cover/01-coverthebody.avif';
+const cinemaRoomSrc = '/images/the-body/cover/02-coverthebody.avif';
+const youtubeId = 'McnrhWyI1zk';
+---
+
+<Layout title="Forms of Light — Silvia Melter" autohideSidebar={true}>
+  <main id="top" class="body-page body-gallery-mode">
+    <!-- BARRA SUPERIORE IN STILE JANHAVI -->
+    <header class="janhavi-topbar" aria-label="Navigazione galleria">
+      <div class="topbar-left">
+        <a href="/" class="topbar-back">← BACK TO HOME</a>
+        <a href="/" class="topbar-brand">NATURMAN VISUALS</a>
+      </div>
+
+      <nav class="topbar-nav" aria-label="Sezioni">
+        <a href="/">SELECTED</a>
+        <a href="/portraits/black-caftan">BLACK CAFTAN</a>
+        <a href="/portraits/india/janhavi">JANHAVI</a>
+        <a href="/travels/bali">BALI</a>
+        <a href="#sala-cinema" class="is-current">VIDEO · 04:24</a>
+      </nav>
+    </header>
+
+    <!-- COPERTINA STILE JANHAVI -->
+    <section class="cover-stage" aria-label="Copertina Forms of Light">
+      <img
+        src={coverSrc}
+        alt="Forms of Light — Silvia Melter"
+        class="cover-photo"
+        loading="eager"
+        decoding="async"
+      />
+      <div class="cover-scrim" aria-hidden="true"></div>
+
+      <div class="cover-inner">
+        <div class="cover-meta">
+          <span class="cover-series">Silvia Melter</span>
+          <h1 class="cover-title">Forms of Light</h1>
+        </div>
+
+        <a href="#sala-cinema" class="enter-video-btn">
+          SCREENING ROOM · 04:24 →
+        </a>
+      </div>
+    </section>
+
+    <!-- SALA VIDEO: SCENOGRAFIA INTERA CLICCABILE -->
+    <section id="sala-cinema" class="cinema-stage" aria-label="Screening Room · 04:24">
+      <div class="cinema-top-right">
+        <a href="#top" class="cinema-back-top">BACK TO COVER ↑</a>
+      </div>
+
+      <button
+        type="button"
+        id="open-screening-modal"
+        class="cinema-room-trigger"
+        aria-label="Open film screening frame"
+      >
+        <img
+          src={cinemaRoomSrc}
+          alt="Screening Room — Forms of Light"
+          class="cinema-room-photo"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="cinema-click-cue">WATCH FILM · 04:24</span>
+      </button>
+    </section>
+
+    <!-- FRAME SOTTILE IN SOVRIMPRESSIONE PER IL VIDEO -->
+    <div
+      id="screening-modal"
+      class="screening-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Forms of Light — Screening Frame"
+      hidden
+    >
+      <div class="screening-backdrop" id="screening-backdrop"></div>
+
+      <div class="screening-dialog">
+        <div class="screening-bar">
+          <span class="screening-label">FORMS OF LIGHT — SILVIA MELTER</span>
+          <button
+            type="button"
+            id="close-screening-modal"
+            class="screening-close"
+            aria-label="Close screening frame"
+          >
+            CLOSE ✕
+          </button>
+        </div>
+
+        <div class="screening-thin-frame">
+          <div class="screening-ratio">
+            <iframe
+              id="screening-iframe"
+              data-youtube-id={youtubeId}
+              src=""
+              title="Forme di Luce - Bianco e Nero — Silvia Melter"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  const mainEl = document.querySelector('.body-gallery-mode');
+  const siteMain = mainEl?.closest('.site-main');
+  if (siteMain) {
+    siteMain.classList.add('is-body-gallery');
+  }
+
+  const openBtn = document.getElementById('open-screening-modal');
+  const closeBtn = document.getElementById('close-screening-modal');
+  const backdrop = document.getElementById('screening-backdrop');
+  const modal = document.getElementById('screening-modal');
+  const iframe = document.getElementById('screening-iframe');
+
+  function openModal() {
+    if (!modal || !iframe) return;
+    const videoId = iframe.getAttribute('data-youtube-id');
+    if (videoId) {
+      iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&color=white`;
+    }
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    if (!modal || !iframe) return;
+    modal.hidden = true;
+    iframe.src = '';
+    document.body.style.overflow = '';
+  }
+
+  openBtn?.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  backdrop?.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) {
+      closeModal();
+    }
+  });
+</script>
+
+<style is:global>
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Nasconde la sidebar laterale in questa pagina e sblocca lo scroll */
+  body.autohide-mode .sidebar,
+  body.autohide-mode .sidebar-trigger {
+    display: none !important;
+  }
+
+  body.autohide-mode .site-main.is-body-gallery {
+    margin-left: 0 !important;
+    width: 100vw !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: visible !important;
+    overflow-x: clip !important;
+    padding: 0 !important;
+  }
+
+  .body-page {
+    position: relative;
+    background: #050506;
+    color: #eceae4;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: clip;
+  }
+
+  /* =========================================
+     TOPBAR IN STILE JANHAVI
+     ========================================= */
+  .janhavi-topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px clamp(20px, 3.5vw, 48px);
+    background: linear-gradient(to bottom, rgba(5, 5, 6, 0.72), rgba(5, 5, 6, 0));
+    pointer-events: auto;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .topbar-back,
+  .topbar-brand,
+  .topbar-nav a {
+    text-decoration: none;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    color: rgba(236, 234, 228, 0.78);
+    transition: color 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .topbar-back {
+    padding: 5px 10px;
+    border: 1px solid rgba(236, 234, 228, 0.24);
+    background: rgba(10, 10, 12, 0.55);
+  }
+
+  .topbar-brand {
+    letter-spacing: 0.24em;
+    color: rgba(236, 234, 228, 0.62);
+  }
+
+  .topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 1.8vw, 28px);
+  }
+
+  .topbar-back:hover,
+  .topbar-brand:hover,
+  .topbar-nav a:hover,
+  .topbar-nav a.is-current {
+    color: #ffffff;
+    border-color: rgba(236, 234, 228, 0.65);
+  }
+
+  /* =========================================
+     COPERTINA STILE JANHAVI
+     ========================================= */
+  .cover-stage {
+    position: relative;
+    width: 100%;
+    height: 100svh;
+    min-height: 580px;
+    background: #050506;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .cover-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    filter: contrast(1.03) brightness(0.94);
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .cover-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        to top,
+        rgba(6, 6, 7, 0.9) 0%,
+        rgba(6, 6, 7, 0.35) 28%,
+        rgba(6, 6, 7, 0.06) 56%,
+        rgba(6, 6, 7, 0.34) 100%
+      ),
+      linear-gradient(
+        to right,
+        rgba(6, 6, 7, 0.42) 0%,
+        rgba(6, 6, 7, 0) 32%,
+        rgba(6, 6, 7, 0) 68%,
+        rgba(6, 6, 7, 0.42) 100%
+      );
+    pointer-events: none;
+  }
+
+  .cover-inner {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    padding: 0 clamp(20px, 4vw, 64px) clamp(28px, 5vh, 56px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .cover-series {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: rgba(236, 234, 228, 0.72);
+    margin-bottom: 0.45rem;
+  }
+
+  .cover-title {
+    margin: 0;
+    font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+    font-weight: 300;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    text-transform: uppercase;
+    color: #eceae4;
+  }
+
+  .enter-video-btn {
+    position: relative;
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 22px;
+    background: rgba(10, 10, 12, 0.72);
+    border: 1px solid rgba(236, 234, 228, 0.38);
+    color: #f4f2ec;
+    text-decoration: none;
+    font-size: 0.74rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+
+  .enter-video-btn:hover {
+    background: rgba(236, 234, 228, 0.14);
+    border-color: #ffffff;
+    transform: translateY(-2px);
+  }
+
+  /* =========================================
+     SALA VIDEO CON SCENOGRAFIA CLICCABILE
+     ========================================= */
+  .cinema-stage {
+    position: relative;
+    min-height: 100svh;
+    background: #040405;
+    border-top: 1px solid rgba(236, 234, 228, 0.06);
+    padding: clamp(88px, 11vh, 130px) clamp(16px, 4vw, 64px) clamp(32px, 5vh, 64px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cinema-top-right {
+    position: absolute;
+    top: clamp(72px, 10vh, 104px);
+    right: clamp(20px, 3.5vw, 48px);
+    z-index: 30;
+  }
+
+  .cinema-back-top {
+    color: rgba(236, 234, 228, 0.72);
+    text-decoration: none;
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(236, 234, 228, 0.24);
+    transition: color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .cinema-back-top:hover {
+    color: #ffffff;
+    border-color: rgba(236, 234, 228, 0.75);
+  }
+
+  .cinema-room-trigger {
+    position: relative;
+    width: min(92vw, 1520px);
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 1px solid rgba(236, 234, 228, 0.08);
+    background: #040405;
+    overflow: hidden;
+    cursor: pointer;
+    display: block;
+    box-shadow: 0 36px 110px rgba(0, 0, 0, 0.95);
+    transition: border-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .cinema-room-trigger:hover {
+    border-color: rgba(236, 234, 228, 0.28);
+  }
+
+  .cinema-room-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: transform 0.55s ease, filter 0.4s ease;
+  }
+
+  .cinema-room-trigger:hover .cinema-room-photo {
+    transform: scale(1.01);
+    filter: brightness(1.04);
+  }
+
+  .cinema-click-cue {
+    position: absolute;
+    right: clamp(16px, 2.2vw, 32px);
+    bottom: clamp(16px, 2.2vw, 32px);
+    padding: 8px 14px;
+    background: rgba(6, 6, 8, 0.78);
+    border: 1px solid rgba(236, 234, 228, 0.26);
+    color: rgba(236, 234, 228, 0.88);
+    font-size: 0.66rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+
+  .cinema-room-trigger:hover .cinema-click-cue {
+    background: rgba(16, 16, 20, 0.92);
+    border-color: rgba(236, 234, 228, 0.65);
+    color: #ffffff;
+  }
+
+  /* =========================================
+     FRAME SOTTILE IN SOVRIMPRESSIONE
+     ========================================= */
+  .screening-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 3vw, 40px);
+  }
+
+  .screening-modal[hidden] {
+    display: none;
+  }
+
+  .screening-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 3, 4, 0.92);
+    backdrop-filter: blur(4px);
+  }
+
+  .screening-dialog {
+    position: relative;
+    z-index: 2;
+    width: min(86vw, 1360px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .screening-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .screening-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(236, 234, 228, 0.68);
+  }
+
+  .screening-close {
+    background: rgba(12, 12, 15, 0.85);
+    border: 1px solid rgba(236, 234, 228, 0.28);
+    color: #eceae4;
+    padding: 6px 12px;
+    font-size: 0.66rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.25s ease, color 0.25s ease;
+  }
+
+  .screening-close:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+  }
+
+  .screening-thin-frame {
+    padding: 1px;
+    background: rgba(236, 234, 228, 0.22);
+    box-shadow: 0 32px 100px rgba(0, 0, 0, 0.95);
+  }
+
+  .screening-ratio {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  .screening-ratio iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  @media (max-width: 900px) {
+    .topbar-nav {
+      display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .cinema-room-trigger {
+      width: 100%;
+    }
+
+    .screening-dialog {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .cover-inner {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
