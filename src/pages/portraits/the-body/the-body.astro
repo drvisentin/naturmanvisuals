@@ -4,6 +4,17 @@ import Layout from '../../../layouts/Layout.astro';
 const coverSrc = '/images/the-body/cover/01-coverthebody.avif';
 const cinemaRoomSrc = '/images/the-body/cover/02-coverthebody.avif';
 const youtubeId = 'McnrhWyI1zk';
+
+const prologuePlates = [
+  { src: '/images/the-body/prologo/01-prologo.avif', num: 'I', alt: 'Forms of Light — Prologue I' },
+  { src: '/images/the-body/prologo/02-prologo.avif', num: 'II', alt: 'Forms of Light — Prologue II' },
+  { src: '/images/the-body/prologo/03-prologo.avif', num: 'III', alt: 'Forms of Light — Prologue III' },
+  { src: '/images/the-body/prologo/04-prologo.avif', num: 'IV', alt: 'Forms of Light — Prologue IV' },
+  { src: '/images/the-body/prologo/05-prologo.avif', num: 'V', alt: 'Forms of Light — Prologue V' },
+  { src: '/images/the-body/prologo/06-prologo.avif', num: 'VI', alt: 'Forms of Light — Prologue VI' },
+  { src: '/images/the-body/prologo/07-prologo.avif', num: 'VII', alt: 'Forms of Light — Prologue VII' },
+  { src: '/images/the-body/prologo/08-prologo.avif', num: 'VIII', alt: 'Forms of Light — Prologue VIII' },
+];
 ---
 
 <Layout title="Forms of Light — Silvia Melter" autohideSidebar={true}>
@@ -20,6 +31,7 @@ const youtubeId = 'McnrhWyI1zk';
         <a href="/portraits/black-caftan">BLACK CAFTAN</a>
         <a href="/portraits/india/janhavi">JANHAVI</a>
         <a href="/travels/bali">BALI</a>
+        <a href="#prologo-1">PROLOGUE</a>
         <a href="#sala-cinema" class="is-current">VIDEO · 04:24</a>
       </nav>
     </header>
@@ -41,15 +53,67 @@ const youtubeId = 'McnrhWyI1zk';
           <h1 class="cover-title">Forms of Light</h1>
         </div>
 
-        <a href="#sala-cinema" class="enter-video-btn">
-          SCREENING ROOM · 04:24 →
-        </a>
+        <div class="cover-actions">
+          <a href="#prologo-1" class="enter-video-btn">
+            PAG · PROLOGUE →
+          </a>
+          <a href="#sala-cinema" class="enter-video-btn enter-video-btn--secondary">
+            SCREENING ROOM · 04:24 →
+          </a>
+        </div>
       </div>
+    </section>
+
+    <!-- PROLOGO: UNA TAVOLA PER PAGINA CON SALTO DI PAGINA -->
+    <section id="prologo" class="prologue-stage" aria-label="Prologue">
+      {prologuePlates.map((plate, idx) => {
+        const plateNumber = idx + 1;
+        const prevTarget = idx === 0 ? '#top' : `#prologo-${idx}`;
+        const nextTarget = idx === prologuePlates.length - 1 ? '#sala-cinema' : `#prologo-${plateNumber + 1}`;
+        const nextLabel = idx === prologuePlates.length - 1 ? 'PAG · VIDEO →' : 'PAG →';
+
+        return (
+          <article id={`prologo-${plateNumber}`} class="prologue-page" data-plate-index={idx}>
+            <div class="prologue-page-bar">
+              <span>PROLOGUE · PLATE {plate.num} / VIII</span>
+
+              <div class="prologue-page-controls">
+                <a href={prevTarget} class="pag-btn" aria-label="Previous page">
+                  ← PAG
+                </a>
+                <a href={nextTarget} class="pag-btn pag-btn--primary" aria-label="Next page">
+                  {nextLabel}
+                </a>
+              </div>
+            </div>
+
+            <figure class="prologue-figure">
+              <button
+                type="button"
+                class="prologue-frame"
+                data-zoom="1.3"
+                aria-pressed="false"
+                aria-label={`Open 130% full-screen view on ${plate.alt}`}
+              >
+                <img
+                  src={plate.src}
+                  alt={plate.alt}
+                  class="prologue-image"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                <span class="prologue-zoom-badge" data-zoom-badge>130% VIEW</span>
+              </button>
+            </figure>
+          </article>
+        );
+      })}
     </section>
 
     <!-- SALA VIDEO: SCENOGRAFIA INTERA CLICCABILE -->
     <section id="sala-cinema" class="cinema-stage" aria-label="Screening Room · 04:24">
       <div class="cinema-top-right">
+        <a href="#prologo-8" class="cinema-back-top">← PAG VIII</a>
         <a href="#top" class="cinema-back-top">BACK TO COVER ↑</a>
       </div>
 
@@ -118,6 +182,103 @@ const youtubeId = 'McnrhWyI1zk';
     siteMain.classList.add('is-body-gallery');
   }
 
+  /* =========================================
+     SALTO PRECISO TRA PAGINE / TAVOLE
+     ========================================= */
+  const snapTargets = ['#top', ...Array.from(document.querySelectorAll('.prologue-page')).map((el) => `#${el.id}`), '#sala-cinema'];
+
+  function jumpToTarget(selector) {
+    const target = document.querySelector(selector);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (!href || !href.startsWith('#')) return;
+      const target = document.querySelector(href);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+      history.replaceState(null, '', href);
+    });
+  });
+
+  function getCurrentSnapIndex() {
+    const scrollY = window.scrollY + window.innerHeight * 0.35;
+    let activeIdx = 0;
+    snapTargets.forEach((sel, i) => {
+      const el = document.querySelector(sel);
+      if (el && el.offsetTop <= scrollY) {
+        activeIdx = i;
+      }
+    });
+    return activeIdx;
+  }
+
+  /* =========================================
+     ESPANSIONE A TUTTO SCHERMO + ZOOM 130%
+     ========================================= */
+  const zoomFrames = document.querySelectorAll('.prologue-frame');
+
+  function setFrameZoom(frame, active, originX = 50, originY = 50) {
+    const img = frame.querySelector('.prologue-image');
+    const badge = frame.querySelector('[data-zoom-badge]');
+    const scale = Number(frame.getAttribute('data-zoom') || '1.3');
+
+    frame.classList.toggle('is-zoomed', active);
+    frame.setAttribute('aria-pressed', String(active));
+
+    if (img) {
+      img.style.transformOrigin = `${originX}% ${originY}%`;
+      img.style.transform = active ? `scale(${scale})` : 'scale(1)';
+    }
+
+    if (badge) {
+      badge.textContent = active ? '130% · CLICK OR ESC TO CLOSE' : '130% VIEW';
+    }
+
+    const anyZoomed = document.querySelector('.prologue-frame.is-zoomed');
+    document.body.style.overflow = anyZoomed ? 'hidden' : '';
+  }
+
+  zoomFrames.forEach((frame) => {
+    frame.addEventListener('pointermove', (e) => {
+      if (!frame.classList.contains('is-zoomed')) return;
+      const rect = frame.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      const img = frame.querySelector('.prologue-image');
+      if (img) {
+        img.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+      }
+    });
+
+    frame.addEventListener('click', (e) => {
+      const willZoom = !frame.classList.contains('is-zoomed');
+      const rect = frame.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+      zoomFrames.forEach((other) => {
+        if (other !== frame) {
+          other.classList.remove('is-zoomed');
+          other.setAttribute('aria-pressed', 'false');
+          const otherImg = other.querySelector('.prologue-image');
+          const otherBadge = other.querySelector('[data-zoom-badge]');
+          if (otherImg) otherImg.style.transform = 'scale(1)';
+          if (otherBadge) otherBadge.textContent = '130% VIEW';
+        }
+      });
+
+      setFrameZoom(frame, willZoom, x.toFixed(1), y.toFixed(1));
+    });
+  });
+
+  /* =========================================
+     MODAL VIDEO SCREENING ROOM
+     ========================================= */
   const openBtn = document.getElementById('open-screening-modal');
   const closeBtn = document.getElementById('close-screening-modal');
   const backdrop = document.getElementById('screening-backdrop');
@@ -146,15 +307,34 @@ const youtubeId = 'McnrhWyI1zk';
   backdrop?.addEventListener('click', closeModal);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal && !modal.hidden) {
-      closeModal();
+    const anyZoomed = document.querySelector('.prologue-frame.is-zoomed');
+
+    if (e.key === 'Escape') {
+      if (modal && !modal.hidden) {
+        closeModal();
+      } else if (anyZoomed) {
+        zoomFrames.forEach((frame) => setFrameZoom(frame, false));
+      }
+      return;
+    }
+
+    if ((modal && !modal.hidden) || anyZoomed) return;
+
+    if (e.key === 'PageDown') {
+      e.preventDefault();
+      const nextIdx = Math.min(snapTargets.length - 1, getCurrentSnapIndex() + 1);
+      jumpToTarget(snapTargets[nextIdx]);
+    } else if (e.key === 'PageUp') {
+      e.preventDefault();
+      const prevIdx = Math.max(0, getCurrentSnapIndex() - 1);
+      jumpToTarget(snapTargets[prevIdx]);
     }
   });
 </script>
 
 <style is:global>
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
 
   /* Nasconde la sidebar laterale in questa pagina e sblocca lo scroll */
@@ -319,6 +499,13 @@ const youtubeId = 'McnrhWyI1zk';
     color: #eceae4;
   }
 
+  .cover-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
   .enter-video-btn {
     position: relative;
     z-index: 15;
@@ -338,10 +525,152 @@ const youtubeId = 'McnrhWyI1zk';
     transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
   }
 
+  .enter-video-btn--secondary {
+    background: rgba(10, 10, 12, 0.45);
+    border-color: rgba(236, 234, 228, 0.22);
+    color: rgba(236, 234, 228, 0.82);
+  }
+
   .enter-video-btn:hover {
     background: rgba(236, 234, 228, 0.14);
     border-color: #ffffff;
+    color: #ffffff;
     transform: translateY(-2px);
+  }
+
+  /* =========================================
+     PROLOGO — PAGINE ALLINEATE A SCHERMO
+     ========================================= */
+  .prologue-stage {
+    position: relative;
+    width: 100%;
+    background: #050506;
+  }
+
+  .prologue-page {
+    min-height: 100svh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 72px 0 28px;
+    border-top: 1px solid rgba(236, 234, 228, 0.06);
+    scroll-margin-top: 0;
+  }
+
+  .prologue-page-bar {
+    width: 100%;
+    padding: 0 clamp(20px, 4vw, 64px) 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 0.64rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(236, 234, 228, 0.52);
+  }
+
+  .prologue-page-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pag-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    text-decoration: none;
+    font-size: 0.64rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(236, 234, 228, 0.78);
+    border: 1px solid rgba(236, 234, 228, 0.22);
+    background: rgba(12, 12, 15, 0.7);
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  }
+
+  .pag-btn--primary {
+    border-color: rgba(236, 234, 228, 0.42);
+    color: #ffffff;
+  }
+
+  .pag-btn:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+    background: rgba(236, 234, 228, 0.12);
+  }
+
+  .prologue-figure {
+    margin: 0;
+    width: 100%;
+  }
+
+  .prologue-frame {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    background: #050506;
+    border: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+    display: block;
+  }
+
+  .prologue-frame.is-zoomed {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    width: 100vw;
+    height: 100svh;
+    background: #030304;
+    cursor: zoom-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .prologue-image {
+    width: 100%;
+    height: auto;
+    max-height: calc(100svh - 122px);
+    object-fit: contain;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+    transform: scale(1);
+    transform-origin: 50% 50%;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform-origin 0.1s ease-out;
+    will-change: transform;
+  }
+
+  .prologue-frame.is-zoomed .prologue-image {
+    width: 100%;
+    height: 100%;
+    max-height: 100svh;
+    object-fit: contain;
+  }
+
+  .prologue-zoom-badge {
+    position: fixed;
+    right: clamp(18px, 3vw, 42px);
+    bottom: clamp(18px, 3vw, 36px);
+    padding: 7px 14px;
+    background: rgba(6, 6, 8, 0.84);
+    border: 1px solid rgba(236, 234, 228, 0.28);
+    color: rgba(236, 234, 228, 0.88);
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 92;
+  }
+
+  .prologue-frame.is-zoomed .prologue-zoom-badge {
+    opacity: 1;
   }
 
   /* =========================================
@@ -364,6 +693,9 @@ const youtubeId = 'McnrhWyI1zk';
     top: clamp(72px, 10vh, 104px);
     right: clamp(20px, 3.5vw, 48px);
     z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 18px;
   }
 
   .cinema-back-top {
