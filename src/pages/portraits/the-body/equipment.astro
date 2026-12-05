@@ -1,0 +1,406 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const plates = Array.from({ length: 12 }, (_, i) => {
+  const n = String(i + 1).padStart(2, '0');
+  return {
+    src: `/images/the-body/equipment/${n}-equipment.avif`,
+    num: n,
+    alt: `Forms of Light — Equipment ${n}`,
+  };
+});
+---
+
+<Layout title="Equipment — Forms of Light" autohideSidebar={true}>
+  <main class="body-page body-gallery-mode">
+    <header class="janhavi-topbar">
+      <div class="topbar-left">
+        <a href="/portraits/the-body/the-body#hub-gallerie" class="topbar-back">← HUB</a>
+        <a href="/" class="topbar-brand">NATURMAN VISUALS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a href="/">HOME</a>
+        <a href="/portraits/the-body/the-body">PROLOGUE</a>
+        <a href="/portraits/the-body/equipment" class="is-current">EQUIPMENT</a>
+        <a href="/portraits/the-body/bodyweight">BODYWEIGHT</a>
+        <a href="/portraits/the-body/pose">POSE</a>
+      </nav>
+    </header>
+
+    <section class="prologue-stage">
+      {plates.map((plate, idx) => (
+        <article
+          id={`eq-${plate.num}`}
+          class:list={['prologue-page', { 'is-active': idx === 0, 'is-visible': idx === 0 }]}
+          hidden={idx !== 0}
+        >
+          <div class="prologue-page-bar">
+            <span>EQUIPMENT · PLATE {plate.num} / 12</span>
+            <a href="/portraits/the-body/the-body#hub-gallerie" class="cinema-back-top">HUB</a>
+          </div>
+
+          <figure class="prologue-figure">
+            <button
+              type="button"
+              class="side-arrow side-arrow--prev"
+              data-action="prev"
+              disabled={idx === 0}
+              aria-label="Previous plate"
+            >
+              ←
+            </button>
+
+            <button type="button" class="prologue-frame" data-zoom="1.3" aria-pressed="false">
+              <img
+                src={plate.src}
+                alt={plate.alt}
+                class="prologue-image"
+                loading="eager"
+                decoding="async"
+              />
+              <span class="prologue-zoom-badge" data-zoom-badge>130% VIEW</span>
+            </button>
+
+            {idx < plates.length - 1 ? (
+              <button
+                type="button"
+                class="side-arrow side-arrow--next"
+                data-action="next"
+                aria-label="Next plate"
+              >
+                →
+              </button>
+            ) : (
+              <a
+                href="/portraits/the-body/bodyweight"
+                class="side-arrow side-arrow--next"
+                aria-label="Go to Bodyweight gallery"
+              >
+                BODYWEIGHT →
+              </a>
+            )}
+          </figure>
+        </article>
+      ))}
+    </section>
+  </main>
+</Layout>
+
+<script>
+  const mainEl = document.querySelector('.body-gallery-mode');
+  mainEl?.closest('.site-main')?.classList.add('is-body-gallery');
+
+  const pages = Array.from(document.querySelectorAll<HTMLElement>('.prologue-stage .prologue-page'));
+  const zoomFrames = document.querySelectorAll('.prologue-frame');
+  let currentIdx = 0;
+  let breathTimer: number | undefined;
+
+  const BREATH_MS = 1400;
+
+  function resetAllZooms() {
+    zoomFrames.forEach((frame) => {
+      frame.classList.remove('is-zoomed');
+      frame.setAttribute('aria-pressed', 'false');
+      const img = frame.querySelector<HTMLElement>('.prologue-image');
+      const badge = frame.querySelector('[data-zoom-badge]');
+      if (img) {
+        img.style.transform = 'scale(1)';
+        img.style.transformOrigin = '50% 50%';
+      }
+      if (badge) badge.textContent = '130% VIEW';
+    });
+    document.body.style.overflow = '';
+  }
+
+  function showPlate(targetIdx: number) {
+    if (!pages.length) return;
+    const clamped = Math.max(0, Math.min(pages.length - 1, targetIdx));
+    if (clamped === currentIdx) return;
+
+    resetAllZooms();
+    window.clearTimeout(breathTimer);
+
+    const prevPage = pages[currentIdx];
+    const nextPage = pages[clamped];
+
+    if (prevPage) {
+      prevPage.classList.remove('is-visible');
+    }
+
+    breathTimer = window.setTimeout(() => {
+      pages.forEach((page, i) => {
+        const isTarget = i === clamped;
+        page.hidden = !isTarget;
+        page.classList.toggle('is-active', isTarget);
+        page.classList.remove('is-visible');
+      });
+
+      currentIdx = clamped;
+
+      if (nextPage) {
+        void nextPage.offsetWidth;
+        nextPage.classList.add('is-visible');
+      }
+    }, Math.round(BREATH_MS * 0.45));
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-action="prev"]').forEach((btn) => {
+    btn.addEventListener('click', () => showPlate(currentIdx - 1));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-action="next"]').forEach((btn) => {
+    btn.addEventListener('click', () => showPlate(currentIdx + 1));
+  });
+
+  zoomFrames.forEach((frame) => {
+    frame.addEventListener('pointermove', (e: PointerEvent) => {
+      if (!frame.classList.contains('is-zoomed')) return;
+      const rect = frame.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      const img = frame.querySelector<HTMLElement>('.prologue-image');
+      if (img) img.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+    });
+
+    frame.addEventListener('click', (e: MouseEvent) => {
+      const active = !frame.classList.contains('is-zoomed');
+      const rect = frame.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      const img = frame.querySelector<HTMLElement>('.prologue-image');
+      const badge = frame.querySelector('[data-zoom-badge]');
+      const scale = Number(frame.getAttribute('data-zoom') || '1.3');
+
+      resetAllZooms();
+
+      if (active) {
+        frame.classList.add('is-zoomed');
+        frame.setAttribute('aria-pressed', 'true');
+        if (img) {
+          img.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+          img.style.transform = `scale(${scale})`;
+        }
+        if (badge) badge.textContent = '130% · CLICK OR ESC TO CLOSE';
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      resetAllZooms();
+      return;
+    }
+
+    if (document.querySelector('.prologue-frame.is-zoomed')) return;
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      showPlate(currentIdx + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      showPlate(currentIdx - 1);
+    }
+  });
+</script>
+
+<style is:global>
+  html { scroll-behavior: smooth; }
+
+  body.autohide-mode .sidebar,
+  body.autohide-mode .sidebar-trigger { display: none !important; }
+
+  body.autohide-mode .site-main.is-body-gallery {
+    margin-left: 0 !important;
+    width: 100vw !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: visible !important;
+    overflow-x: clip !important;
+    padding: 0 !important;
+  }
+
+  .body-page {
+    position: relative;
+    background: #050506;
+    color: #eceae4;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: clip;
+  }
+
+  .janhavi-topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px clamp(20px, 3.5vw, 48px);
+    background: linear-gradient(to bottom, rgba(5, 5, 6, 0.72), rgba(5, 5, 6, 0));
+  }
+
+  .topbar-left, .topbar-nav { display: flex; align-items: center; gap: 20px; }
+
+  .topbar-back, .topbar-brand, .topbar-nav a, .cinema-back-top {
+    text-decoration: none;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    color: rgba(236, 234, 228, 0.78);
+    transition: color 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .topbar-back {
+    padding: 5px 10px;
+    border: 1px solid rgba(236, 234, 228, 0.24);
+    background: rgba(10, 10, 12, 0.55);
+  }
+
+  .topbar-back:hover, .topbar-brand:hover, .topbar-nav a:hover, .topbar-nav a.is-current, .cinema-back-top:hover {
+    color: #ffffff;
+    border-color: rgba(236, 234, 228, 0.65);
+  }
+
+  .prologue-stage { width: 100%; background: #050506; }
+
+  .prologue-page {
+    min-height: 100svh;
+    width: 100%;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 76px 0 36px;
+    opacity: 0;
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  .prologue-page.is-active {
+    display: flex;
+  }
+
+  .prologue-page.is-visible {
+    opacity: 1;
+  }
+
+  .prologue-page-bar {
+    width: 100%;
+    padding: 0 clamp(20px, 4vw, 64px) 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 0.64rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(236, 234, 228, 0.48);
+  }
+
+  .prologue-figure {
+    position: relative;
+    margin: 0;
+    width: 100%;
+  }
+
+  .side-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 11px;
+    border: 1px solid rgba(236, 234, 228, 0.24);
+    background: rgba(10, 10, 12, 0.65);
+    color: rgba(236, 234, 228, 0.84);
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .side-arrow--prev { left: clamp(12px, 2vw, 28px); }
+  .side-arrow--next { right: clamp(12px, 2vw, 28px); }
+
+  .side-arrow:hover:not(:disabled) {
+    color: #ffffff;
+    border-color: rgba(236, 234, 228, 0.72);
+    background: rgba(236, 234, 228, 0.1);
+  }
+
+  .side-arrow:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  body:has(.prologue-frame.is-zoomed) .side-arrow {
+    display: none;
+  }
+
+  .prologue-frame {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    background: #050506;
+    border: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+    display: block;
+  }
+
+  .prologue-frame.is-zoomed {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    width: 100vw;
+    height: 100svh;
+    background: #030304;
+    cursor: zoom-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .prologue-image {
+    width: 100%;
+    height: auto;
+    max-height: calc(100svh - 128px);
+    object-fit: contain;
+    display: block;
+    user-select: none;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .prologue-frame.is-zoomed .prologue-image {
+    width: 100%;
+    height: 100%;
+    max-height: 100svh;
+  }
+
+  .prologue-zoom-badge {
+    position: fixed;
+    right: clamp(18px, 3vw, 42px);
+    bottom: clamp(18px, 3vw, 36px);
+    padding: 7px 14px;
+    background: rgba(6, 6, 8, 0.84);
+    border: 1px solid rgba(236, 234, 228, 0.28);
+    color: rgba(236, 234, 228, 0.88);
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 92;
+  }
+
+  .prologue-frame.is-zoomed .prologue-zoom-badge { opacity: 1; }
+</style>
