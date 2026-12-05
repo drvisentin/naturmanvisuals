@@ -3,6 +3,7 @@ import Layout from '../../../layouts/Layout.astro';
 
 const coverSrc = '/images/the-body/cover/01-coverthebody.avif';
 const cinemaRoomSrc = '/images/the-body/cover/02-coverthebody.avif';
+const hubSrc = '/images/the-body/prologo/10-prologo.avif';
 const youtubeId = 'McnrhWyI1zk';
 
 const prologuePlates = [
@@ -14,6 +15,31 @@ const prologuePlates = [
   { src: '/images/the-body/prologo/06-prologo.avif', num: 'VI', alt: 'Forms of Light — Prologue VI' },
   { src: '/images/the-body/prologo/07-prologo.avif', num: 'VII', alt: 'Forms of Light — Prologue VII' },
   { src: '/images/the-body/prologo/08-prologo.avif', num: 'VIII', alt: 'Forms of Light — Prologue VIII' },
+  { src: '/images/the-body/prologo/09-prologo.avif', num: 'IX', alt: 'Forms of Light — Prologue IX' },
+];
+
+const hubRooms = [
+  {
+    id: 'room-equipment',
+    title: 'Equipment',
+    src: '/images/the-body/equipment/01-equipment.avif',
+    alt: 'Forms of Light — Equipment 01',
+    slotClass: 'hub-slot--equipment',
+  },
+  {
+    id: 'room-bodyweight',
+    title: 'Bodyweight',
+    src: '/images/the-body/bodyweight/01-body.avif',
+    alt: 'Forms of Light — Bodyweight 01',
+    slotClass: 'hub-slot--bodyweight',
+  },
+  {
+    id: 'room-pose',
+    title: 'Pose',
+    src: '/images/the-body/pose/01-pose.avif',
+    alt: 'Forms of Light — Pose 01',
+    slotClass: 'hub-slot--pose',
+  },
 ];
 ---
 
@@ -31,8 +57,9 @@ const prologuePlates = [
         <a href="/portraits/black-caftan">BLACK CAFTAN</a>
         <a href="/portraits/india/janhavi">JANHAVI</a>
         <a href="/travels/bali">BALI</a>
-        <a href="#prologo-1">PROLOGUE</a>
-        <a href="#sala-cinema" class="is-current">VIDEO · 04:24</a>
+        <a href="#prologo">PROLOGUE</a>
+        <a href="#sala-cinema">VIDEO · 04:24</a>
+        <a href="#hub-gallerie" class="is-current">HUB</a>
       </nav>
     </header>
 
@@ -54,8 +81,8 @@ const prologuePlates = [
         </div>
 
         <div class="cover-actions">
-          <a href="#prologo-1" class="enter-video-btn">
-            PAG · PROLOGUE →
+          <a href="#prologo" class="enter-video-btn">
+            PROLOGUE ↓
           </a>
           <a href="#sala-cinema" class="enter-video-btn enter-video-btn--secondary">
             SCREENING ROOM · 04:24 →
@@ -64,57 +91,48 @@ const prologuePlates = [
       </div>
     </section>
 
-    <!-- PROLOGO: UNA TAVOLA PER PAGINA CON SALTO DI PAGINA -->
+    <!-- PROLOGO: UNA TAVOLA PER PAGINA A PIENO SCHERMO -->
     <section id="prologo" class="prologue-stage" aria-label="Prologue">
-      {prologuePlates.map((plate, idx) => {
-        const plateNumber = idx + 1;
-        const prevTarget = idx === 0 ? '#top' : `#prologo-${idx}`;
-        const nextTarget = idx === prologuePlates.length - 1 ? '#sala-cinema' : `#prologo-${plateNumber + 1}`;
-        const nextLabel = idx === prologuePlates.length - 1 ? 'PAG · VIDEO →' : 'PAG →';
+      {prologuePlates.map((plate, idx) => (
+        <article class="prologue-page">
+          <div class="prologue-page-bar">
+            <span>PROLOGUE · PLATE {plate.num} / IX</span>
+            <span>CLICK FOR 130% FULL VIEW</span>
+          </div>
 
-        return (
-          <article id={`prologo-${plateNumber}`} class="prologue-page" data-plate-index={idx}>
-            <div class="prologue-page-bar">
-              <span>PROLOGUE · PLATE {plate.num} / VIII</span>
+          <figure class="prologue-figure">
+            <button
+              type="button"
+              class="prologue-frame"
+              data-zoom="1.3"
+              aria-pressed="false"
+              aria-label={`Open 130% full-screen view on ${plate.alt}`}
+            >
+              <img
+                src={plate.src}
+                alt={plate.alt}
+                class="prologue-image"
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+              <span class="prologue-zoom-badge" data-zoom-badge>130% VIEW</span>
+            </button>
+          </figure>
+        </article>
+      ))}
 
-              <div class="prologue-page-controls">
-                <a href={prevTarget} class="pag-btn" aria-label="Previous page">
-                  ← PAG
-                </a>
-                <a href={nextTarget} class="pag-btn pag-btn--primary" aria-label="Next page">
-                  {nextLabel}
-                </a>
-              </div>
-            </div>
-
-            <figure class="prologue-figure">
-              <button
-                type="button"
-                class="prologue-frame"
-                data-zoom="1.3"
-                aria-pressed="false"
-                aria-label={`Open 130% full-screen view on ${plate.alt}`}
-              >
-                <img
-                  src={plate.src}
-                  alt={plate.alt}
-                  class="prologue-image"
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                />
-                <span class="prologue-zoom-badge" data-zoom-badge>130% VIEW</span>
-              </button>
-            </figure>
-          </article>
-        );
-      })}
+      <div class="prologue-footer">
+        <a href="#sala-cinema" class="enter-video-btn">
+          SCREENING ROOM · 04:24 →
+        </a>
+      </div>
     </section>
 
     <!-- SALA VIDEO: SCENOGRAFIA INTERA CLICCABILE -->
     <section id="sala-cinema" class="cinema-stage" aria-label="Screening Room · 04:24">
       <div class="cinema-top-right">
-        <a href="#prologo-8" class="cinema-back-top">← PAG VIII</a>
         <a href="#top" class="cinema-back-top">BACK TO COVER ↑</a>
+        <a href="#hub-gallerie" class="cinema-back-top">HUB ↓</a>
       </div>
 
       <button
@@ -132,6 +150,75 @@ const prologuePlates = [
         />
         <span class="cinema-click-cue">WATCH FILM · 04:24</span>
       </button>
+    </section>
+
+    <!-- HUB INTERMEDIO (10-PROLOGO.AVIF) DOPO IL VIDEO -->
+    <section id="hub-gallerie" class="hub-stage" aria-label="Galleries Hub">
+      <div class="prologue-page-bar">
+        <span>HUB · SELECT GALLERY</span>
+        <a href="#sala-cinema" class="cinema-back-top">← SCREENING ROOM</a>
+      </div>
+
+      <div class="hub-board-wrap">
+        <div class="hub-board">
+          <img
+            src={hubSrc}
+            alt="Galleries Hub — Equipment, Bodyweight, Pose"
+            class="hub-board-photo"
+            loading="lazy"
+            decoding="async"
+          />
+
+          {hubRooms.map((room) => (
+            <a
+              href={`#${room.id}`}
+              class={`hub-trigger ${room.slotClass}`}
+              aria-label={`Open ${room.title}`}
+            >
+              <span class="hub-trigger-label">{room.title} →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="hub-footer">
+        <a href="#top" class="cinema-back-top">BACK TO COVER ↑</a>
+        <a href="/" class="cinema-back-top">HOME ↗</a>
+      </div>
+    </section>
+
+    <!-- TAVOLE AGGANCIATE AI PATHS DELL'HUB -->
+    <section id="hub-rooms" class="hub-rooms-stage" aria-label="Selected Gallery Plates">
+      {hubRooms.map((room) => (
+        <article id={room.id} class="prologue-page">
+          <div class="prologue-page-bar">
+            <span>{room.title.toUpperCase()} · 01</span>
+            <div class="hub-room-links">
+              <a href="#hub-gallerie" class="cinema-back-top">← HUB</a>
+              <a href="/" class="cinema-back-top">HOME ↗</a>
+            </div>
+          </div>
+
+          <figure class="prologue-figure">
+            <button
+              type="button"
+              class="prologue-frame"
+              data-zoom="1.3"
+              aria-pressed="false"
+              aria-label={`Open 130% full-screen view on ${room.alt}`}
+            >
+              <img
+                src={room.src}
+                alt={room.alt}
+                class="prologue-image"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="prologue-zoom-badge" data-zoom-badge>130% VIEW</span>
+            </button>
+          </figure>
+        </article>
+      ))}
     </section>
 
     <!-- FRAME SOTTILE IN SOVRIMPRESSIONE PER IL VIDEO -->
@@ -180,41 +267,6 @@ const prologuePlates = [
   const siteMain = mainEl?.closest('.site-main');
   if (siteMain) {
     siteMain.classList.add('is-body-gallery');
-  }
-
-  /* =========================================
-     SALTO PRECISO TRA PAGINE / TAVOLE
-     ========================================= */
-  const snapTargets = ['#top', ...Array.from(document.querySelectorAll('.prologue-page')).map((el) => `#${el.id}`), '#sala-cinema'];
-
-  function jumpToTarget(selector) {
-    const target = document.querySelector(selector);
-    if (!target) return;
-    target.scrollIntoView({ behavior: 'instant', block: 'start' });
-  }
-
-  document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const href = link.getAttribute('href');
-      if (!href || !href.startsWith('#')) return;
-      const target = document.querySelector(href);
-      if (!target) return;
-      e.preventDefault();
-      target.scrollIntoView({ behavior: 'instant', block: 'start' });
-      history.replaceState(null, '', href);
-    });
-  });
-
-  function getCurrentSnapIndex() {
-    const scrollY = window.scrollY + window.innerHeight * 0.35;
-    let activeIdx = 0;
-    snapTargets.forEach((sel, i) => {
-      const el = document.querySelector(sel);
-      if (el && el.offsetTop <= scrollY) {
-        activeIdx = i;
-      }
-    });
-    return activeIdx;
   }
 
   /* =========================================
@@ -307,34 +359,19 @@ const prologuePlates = [
   backdrop?.addEventListener('click', closeModal);
 
   document.addEventListener('keydown', (e) => {
-    const anyZoomed = document.querySelector('.prologue-frame.is-zoomed');
-
     if (e.key === 'Escape') {
       if (modal && !modal.hidden) {
         closeModal();
-      } else if (anyZoomed) {
+      } else {
         zoomFrames.forEach((frame) => setFrameZoom(frame, false));
       }
-      return;
-    }
-
-    if ((modal && !modal.hidden) || anyZoomed) return;
-
-    if (e.key === 'PageDown') {
-      e.preventDefault();
-      const nextIdx = Math.min(snapTargets.length - 1, getCurrentSnapIndex() + 1);
-      jumpToTarget(snapTargets[nextIdx]);
-    } else if (e.key === 'PageUp') {
-      e.preventDefault();
-      const prevIdx = Math.max(0, getCurrentSnapIndex() - 1);
-      jumpToTarget(snapTargets[prevIdx]);
     }
   });
 </script>
 
 <style is:global>
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
   }
 
   /* Nasconde la sidebar laterale in questa pagina e sblocca lo scroll */
@@ -539,9 +576,10 @@ const prologuePlates = [
   }
 
   /* =========================================
-     PROLOGO — PAGINE ALLINEATE A SCHERMO
+     PROLOGO — UNA TAVOLA PER PAGINA A PIENO SCHERMO
      ========================================= */
-  .prologue-stage {
+  .prologue-stage,
+  .hub-rooms-stage {
     position: relative;
     width: 100%;
     background: #050506;
@@ -553,9 +591,8 @@ const prologuePlates = [
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 72px 0 28px;
+    padding: 76px 0 36px;
     border-top: 1px solid rgba(236, 234, 228, 0.06);
-    scroll-margin-top: 0;
   }
 
   .prologue-page-bar {
@@ -568,38 +605,13 @@ const prologuePlates = [
     font-size: 0.64rem;
     letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: rgba(236, 234, 228, 0.52);
+    color: rgba(236, 234, 228, 0.48);
   }
 
-  .prologue-page-controls {
+  .hub-room-links {
     display: flex;
     align-items: center;
-    gap: 10px;
-  }
-
-  .pag-btn {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 13px;
-    text-decoration: none;
-    font-size: 0.64rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(236, 234, 228, 0.78);
-    border: 1px solid rgba(236, 234, 228, 0.22);
-    background: rgba(12, 12, 15, 0.7);
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
-  }
-
-  .pag-btn--primary {
-    border-color: rgba(236, 234, 228, 0.42);
-    color: #ffffff;
-  }
-
-  .pag-btn:hover {
-    border-color: #ffffff;
-    color: #ffffff;
-    background: rgba(236, 234, 228, 0.12);
+    gap: 18px;
   }
 
   .prologue-figure {
@@ -634,7 +646,7 @@ const prologuePlates = [
   .prologue-image {
     width: 100%;
     height: auto;
-    max-height: calc(100svh - 122px);
+    max-height: calc(100svh - 128px);
     object-fit: contain;
     display: block;
     user-select: none;
@@ -671,6 +683,13 @@ const prologuePlates = [
 
   .prologue-frame.is-zoomed .prologue-zoom-badge {
     opacity: 1;
+  }
+
+  .prologue-footer {
+    padding: 56px clamp(20px, 4vw, 64px) 76px;
+    display: flex;
+    justify-content: center;
+    border-top: 1px solid rgba(236, 234, 228, 0.06);
   }
 
   /* =========================================
@@ -768,6 +787,103 @@ const prologuePlates = [
   }
 
   /* =========================================
+     HUB (10-PROLOGO.AVIF)
+     ========================================= */
+  .hub-stage {
+    min-height: 100svh;
+    background: #050506;
+    border-top: 1px solid rgba(236, 234, 228, 0.06);
+    padding: 84px 0 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hub-board-wrap {
+    width: 100%;
+    padding: 0 clamp(16px, 4vw, 64px);
+    display: flex;
+    justify-content: center;
+  }
+
+  .hub-board {
+    position: relative;
+    width: min(92vw, 1520px);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #050506;
+    border: 1px solid rgba(236, 234, 228, 0.08);
+    box-shadow: 0 36px 110px rgba(0, 0, 0, 0.95);
+  }
+
+  .hub-board-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .hub-trigger {
+    position: absolute;
+    top: 30%;
+    bottom: 22%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 14px;
+    text-decoration: none;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .hub-slot--equipment {
+    left: 5.36%;
+    width: 27.3%;
+  }
+
+  .hub-slot--bodyweight {
+    left: 36.35%;
+    width: 27.3%;
+  }
+
+  .hub-slot--pose {
+    left: 67.34%;
+    width: 27.3%;
+  }
+
+  .hub-trigger-label {
+    padding: 5px 10px;
+    background: rgba(6, 6, 8, 0.76);
+    border: 1px solid rgba(236, 234, 228, 0.24);
+    color: rgba(236, 234, 228, 0.85);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+
+  .hub-trigger:hover {
+    background: rgba(236, 234, 228, 0.03);
+    box-shadow: inset 0 0 0 1px rgba(236, 234, 228, 0.22);
+  }
+
+  .hub-trigger:hover .hub-trigger-label {
+    opacity: 1;
+    border-color: rgba(236, 234, 228, 0.6);
+    color: #ffffff;
+  }
+
+  .hub-footer {
+    padding: 36px clamp(20px, 4vw, 64px) 16px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 24px;
+  }
+
+  /* =========================================
      FRAME SOTTILE IN SOVRIMPRESSIONE
      ========================================= */
   .screening-modal {
@@ -860,7 +976,8 @@ const prologuePlates = [
   }
 
   @media (max-width: 768px) {
-    .cinema-room-trigger {
+    .cinema-room-trigger,
+    .hub-board {
       width: 100%;
     }
 
