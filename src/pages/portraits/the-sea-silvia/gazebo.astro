@@ -12,6 +12,8 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
     colophon: i === 5 ? "left" : ""
   };
 });
+
+const gazeboWorksJson = JSON.stringify(gazeboWorks);
 ---
 
 <html lang="en">
@@ -232,6 +234,12 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
         display: block;
         cursor: zoom-in;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+        opacity: 1;
+        transition: opacity 250ms ease-in-out;
+      }
+
+      .lightbox-stage img.is-fading {
+        opacity: 0;
       }
 
       .lightbox-stage img.is-zoomed {
@@ -304,7 +312,7 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
       }
     </style>
   </head>
-  <body style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; min-height: 100vh;">
+  <body id="gazebo-page" data-items={gazeboWorksJson} style="background-color: #141210; color: #c8c4bc; font-family: sans-serif; margin: 0; padding: 0; min-height: 100vh;">
 
     <!-- CARTELLONE / MANIFESTO A TUTTO SCHERMO -->
     <section class="poster-hero" aria-label="The Gazebo title poster">
@@ -421,7 +429,10 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
       <div id="lb-caption" style="font-size: 0.78rem; letter-spacing: 0.08em; color: #9c978e; text-align: center; min-height: 1.2rem;"></div>
     </div>
 
-    <script define:vars={{ items: gazeboWorks }}>
+    <script is:inline>
+      const pageEl = document.getElementById('gazebo-page');
+      const items = JSON.parse(pageEl ? pageEl.getAttribute('data-items') || '[]' : '[]');
+
       const backdrop = document.getElementById('lightbox');
       const lbImg = document.getElementById('lb-img');
       const lbTitle = document.getElementById('lb-title');
@@ -434,11 +445,40 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
       const btnNext = document.getElementById('lb-next');
       const triggers = document.querySelectorAll('.thumb-btn');
 
+      const FADE_HALF_MS = 250; // 250ms uscita + 250ms entrata = 500ms totali
+      const preloadedSrcs = new Set();
+      let hasPreloadedAll = false;
+      let transitionTimer = null;
+      let slideToken = 0;
       let currentIndex = 0;
 
+      function clearTransitionTimer() {
+        if (transitionTimer !== null) {
+          window.clearTimeout(transitionTimer);
+          transitionTimer = null;
+        }
+      }
+
+      function preloadAllPhotos() {
+        if (hasPreloadedAll || !Array.isArray(items) || !items.length) return;
+        hasPreloadedAll = true;
+        items.forEach(function (entry) {
+          if (!entry || !entry.src || preloadedSrcs.has(entry.src)) return;
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = function () {
+            if (typeof img.decode === 'function') {
+              img.decode().catch(function () {});
+            }
+            preloadedSrcs.add(entry.src);
+          };
+          img.src = entry.src;
+        });
+      }
+
       function resetZoom() {
-        lbImg?.classList.remove('is-zoomed');
-        lbStage?.classList.remove('is-zoomed-stage');
+        if (lbImg) lbImg.classList.remove('is-zoomed');
+        if (lbStage) lbStage.classList.remove('is-zoomed-stage');
         if (lbImg) {
           lbImg.style.width = '';
           lbImg.style.height = '';
@@ -460,74 +500,139 @@ const gazeboWorks = Array.from({ length: 6 }, (_, i) => {
           const targetWidth = Math.min(nativeWidth, Math.round(fittedWidth * 1.6));
           lbImg.classList.add('is-zoomed');
           lbStage.classList.add('is-zoomed-stage');
-          lbImg.style.width = `${targetWidth}px`;
+          lbImg.style.width = targetWidth + 'px';
           lbImg.style.height = 'auto';
           lbStage.scrollTop = 0;
           lbStage.scrollLeft = 0;
         }
       }
 
-      function renderSlide(index) {
+      function applySlideContent(item, token, immediate) {
+        if (token !== slideToken || !lbImg) return;
         resetZoom();
-        currentIndex = (index + items.length) % items.length;
-        const item = items[currentIndex];
+
+        const reveal = function () {
+          if (token !== slideToken || !lbImg) return;
+          if (!immediate) {
+            window.requestAnimationFrame(function () {
+              lbImg.classList.remove('is-fading');
+            });
+          }
+        };
+
+        lbImg.onload = function () {
+          if (typeof lbImg.decode === 'function') {
+            lbImg.decode().then(reveal, reveal);
+          } else {
+            reveal();
+          }
+        };
+
         lbImg.src = item.src;
         lbImg.alt = item.title;
-        lbTitle.textContent = item.title;
-        lbCounter.textContent = `${currentIndex + 1} / ${items.length}`;
-        lbCaption.textContent = item.caption || '';
+        if (lbTitle) lbTitle.textContent = item.title;
+        if (lbCounter) lbCounter.textContent = (currentIndex + 1) + ' / ' + items.length;
+        if (lbCaption) lbCaption.textContent = item.caption || '';
         if (lbColophon) {
           lbColophon.classList.toggle('is-visible', Boolean(item.colophon));
         }
+
+        if (lbImg.complete && lbImg.naturalWidth > 0) {
+          reveal();
+        }
+      }
+
+      function renderSlide(index, immediate) {
+        if (!items.length || !lbImg) return;
+        clearTransitionTimer();
+        currentIndex = (index + items.length) % items.length;
+        slideToken += 1;
+        const token = slideToken;
+        const item = items[currentIndex];
+
+        if (immediate || !lbImg.getAttribute('src')) {
+          lbImg.classList.remove('is-fading');
+          applySlideContent(item, token, true);
+          return;
+        }
+
+        lbImg.classList.add('is-fading');
+        if (lbColophon) lbColophon.classList.remove('is-visible');
+        transitionTimer = window.setTimeout(function () {
+          if (token !== slideToken) return;
+          applySlideContent(item, token, false);
+        }, FADE_HALF_MS);
       }
 
       function openLightbox(index) {
-        renderSlide(index);
-        backdrop.classList.add('is-open');
+        preloadAllPhotos();
+        if (backdrop) backdrop.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        renderSlide(index, true);
       }
 
       function closeLightbox() {
+        slideToken += 1;
+        clearTransitionTimer();
         resetZoom();
-        backdrop.classList.remove('is-open');
+        if (lbImg) {
+          lbImg.classList.remove('is-fading');
+          lbImg.src = '';
+        }
+        if (backdrop) backdrop.classList.remove('is-open');
         document.body.style.overflow = '';
-        lbImg.src = '';
-        lbColophon?.classList.remove('is-visible');
+        if (lbColophon) lbColophon.classList.remove('is-visible');
       }
 
-      triggers.forEach((btn) => {
-        btn.addEventListener('click', () => {
+      triggers.forEach(function (btn) {
+        btn.addEventListener('click', function () {
           const idx = Number(btn.getAttribute('data-index'));
           openLightbox(idx);
         });
       });
 
-      lbImg?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleZoom();
-      });
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(function () { preloadAllPhotos(); });
+      } else {
+        window.setTimeout(function () { preloadAllPhotos(); }, 300);
+      }
 
-      btnClose?.addEventListener('click', closeLightbox);
-      btnPrev?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        renderSlide(currentIndex - 1);
-      });
-      btnNext?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        renderSlide(currentIndex + 1);
-      });
+      if (lbImg) {
+        lbImg.addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleZoom();
+        });
+      }
 
-      lbStage?.addEventListener('click', (e) => {
-        if (e.target === lbStage) {
-          closeLightbox();
-        }
-      });
+      if (btnClose) btnClose.addEventListener('click', closeLightbox);
 
-      document.addEventListener('keydown', (e) => {
-        if (!backdrop?.classList.contains('is-open')) return;
+      if (btnPrev) {
+        btnPrev.addEventListener('click', function (e) {
+          e.stopPropagation();
+          renderSlide(currentIndex - 1, false);
+        });
+      }
+
+      if (btnNext) {
+        btnNext.addEventListener('click', function (e) {
+          e.stopPropagation();
+          renderSlide(currentIndex + 1, false);
+        });
+      }
+
+      if (lbStage) {
+        lbStage.addEventListener('click', function (e) {
+          if (e.target === lbStage) {
+            closeLightbox();
+          }
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (!backdrop || !backdrop.classList.contains('is-open')) return;
         if (e.key === 'Escape') closeLightbox();
-        if (e.key === 'ArrowLeft') renderSlide(currentIndex - 1);
-        if (e.key === 'ArrowRight') renderSlide(currentIndex + 1);
+        if (e.key === 'ArrowLeft') renderSlide(currentIndex - 1, false);
+        if (e.key === 'ArrowRight') renderSlide(currentIndex + 1, false);
       });
     </script>
 

@@ -215,6 +215,12 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
         display: block;
         cursor: zoom-in;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+        opacity: 1;
+        transition: opacity 900ms ease-in-out;
+      }
+
+      .lightbox-stage img.is-fading {
+        opacity: 0;
       }
 
       .lightbox-stage img.is-zoomed {
@@ -380,10 +386,37 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
       const btnNext = document.getElementById('lb-next');
       const triggers = document.querySelectorAll('.thumb-btn');
 
+      const PAGE_TRANSITION_MS = 900;
+      const preloadedSrcs = new Set();
+      let hasPreloadedAll = false;
+      let transitionTimer = null;
+      let slideToken = 0;
+
       let currentIndex = 0;
       let wheelScale = 1;
       const MIN_WHEEL_ZOOM = 1;
       const MAX_WHEEL_ZOOM = 1.5;
+
+      function clearTransitionTimer() {
+        if (transitionTimer !== null) {
+          window.clearTimeout(transitionTimer);
+          transitionTimer = null;
+        }
+      }
+
+      function preloadAllPhotos() {
+        if (hasPreloadedAll || !Array.isArray(items) || !items.length) return;
+        hasPreloadedAll = true;
+        items.forEach((entry) => {
+          if (!entry?.src || preloadedSrcs.has(entry.src)) return;
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = () => {
+            preloadedSrcs.add(entry.src);
+          };
+          img.src = entry.src;
+        });
+      }
 
       function resetZoom() {
         wheelScale = 1;
@@ -433,25 +466,58 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
         }
       }
 
-      function renderSlide(index) {
+      function applySlideContent(item, token, immediate = false) {
+        if (token !== slideToken) return;
         resetZoom();
-        currentIndex = (index + items.length) % items.length;
-        const item = items[currentIndex];
+        lbImg.onload = () => {
+          if (token !== slideToken) return;
+          if (!immediate) {
+            window.requestAnimationFrame(() => lbImg.classList.remove('is-fading'));
+          }
+        };
         lbImg.src = item.src;
         lbImg.alt = item.title;
         lbTitle.textContent = item.title;
         lbCounter.textContent = `${currentIndex + 1} / ${items.length}`;
         lbCaption.textContent = item.caption || '';
+        if (lbImg.complete && lbImg.naturalWidth > 0 && !immediate) {
+          window.requestAnimationFrame(() => lbImg.classList.remove('is-fading'));
+        }
+      }
+
+      function renderSlide(index, immediate = false) {
+        if (!items.length) return;
+        clearTransitionTimer();
+        currentIndex = (index + items.length) % items.length;
+        slideToken += 1;
+        const token = slideToken;
+        const item = items[currentIndex];
+
+        if (immediate || !lbImg.getAttribute('src')) {
+          lbImg.classList.remove('is-fading');
+          applySlideContent(item, token, true);
+          return;
+        }
+
+        lbImg.classList.add('is-fading');
+        transitionTimer = window.setTimeout(() => {
+          if (token !== slideToken) return;
+          applySlideContent(item, token, false);
+        }, PAGE_TRANSITION_MS);
       }
 
       function openLightbox(index) {
-        renderSlide(index);
+        preloadAllPhotos();
         backdrop.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        renderSlide(index, true);
       }
 
       function closeLightbox() {
+        slideToken += 1;
+        clearTransitionTimer();
         resetZoom();
+        lbImg.classList.remove('is-fading');
         backdrop.classList.remove('is-open');
         document.body.style.overflow = '';
         lbImg.src = '';
@@ -463,6 +529,12 @@ const blackCaftan = Array.from({ length: 14 }, (_, i) => {
           openLightbox(idx);
         });
       });
+
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(() => preloadAllPhotos());
+      } else {
+        window.setTimeout(() => preloadAllPhotos(), 300);
+      }
 
       lbImg?.addEventListener('click', (e) => {
         e.stopPropagation();
