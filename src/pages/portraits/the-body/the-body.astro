@@ -77,19 +77,27 @@ const hubRooms = [
       />
       <div class="cover-scrim" aria-hidden="true"></div>
 
+      <a
+        href="/"
+        class="side-arrow side-arrow--prev"
+        aria-label="Back to Home"
+      >
+        ←
+      </a>
+
+      <a
+        href="#prologo"
+        class="side-arrow side-arrow--next"
+        data-enter-prologue
+        aria-label="Go to Prologue"
+      >
+        →
+      </a>
+
       <div class="cover-inner">
         <div class="cover-meta">
           <span class="cover-series">Silvia Melter</span>
           <h1 class="cover-title">Forms of Light</h1>
-        </div>
-
-        <div class="cover-actions">
-          <a href="#prologo" class="enter-video-btn">
-            PROLOGUE ↓
-          </a>
-          <a href="#sala-cinema" class="enter-video-btn enter-video-btn--secondary">
-            SCREENING ROOM · 04:24 →
-          </a>
         </div>
       </div>
     </section>
@@ -170,6 +178,15 @@ const hubRooms = [
         <a href="#hub-gallerie" class="cinema-back-top">HUB ↓</a>
       </div>
 
+      <a
+        href="#prologo"
+        class="side-arrow side-arrow--prev"
+        data-jump-prologue-last
+        aria-label="Back to last Prologue plate"
+      >
+        ←
+      </a>
+
       <button
         type="button"
         id="open-screening-modal"
@@ -185,14 +202,31 @@ const hubRooms = [
         />
         <span class="cinema-click-cue">WATCH FILM · 04:24</span>
       </button>
+
+      <a
+        href="#hub-gallerie"
+        class="side-arrow side-arrow--next"
+        data-enter-hub
+        aria-label="Go to Hub"
+      >
+        →
+      </a>
     </section>
 
     <!-- HUB INTERMEDIO (10-PROLOGO.AVIF) DOPO IL VIDEO -->
     <section id="hub-gallerie" class="hub-stage" aria-label="Galleries Hub">
       <div class="prologue-page-bar">
         <span>HUB · SELECT GALLERY</span>
-        <a href="#sala-cinema" class="cinema-back-top">← SCREENING ROOM</a>
       </div>
+
+      <a
+        href="#sala-cinema"
+        class="side-arrow side-arrow--prev"
+        data-enter-cinema
+        aria-label="Back to Screening Room"
+      >
+        ←
+      </a>
 
       <div class="hub-board-wrap">
         <div class="hub-board">
@@ -275,6 +309,8 @@ const hubRooms = [
      ========================================= */
   const prologueSection = document.getElementById('prologo');
   const prologuePages = Array.from(document.querySelectorAll<HTMLElement>('#prologo .prologue-page'));
+  const cinemaSection = document.getElementById('sala-cinema');
+  const hubSection = document.getElementById('hub-gallerie');
   let currentPrologueIdx = 0;
   let breathTimer: number | undefined;
   const BREATH_MS = 1400;
@@ -286,13 +322,22 @@ const hubRooms = [
     return rect.top < viewH * 0.65 && rect.bottom > viewH * 0.35;
   }
 
-  function showProloguePlate(targetIdx: number) {
+  function showProloguePlate(targetIdx: number, instant = false) {
     if (!prologuePages.length) return;
     const clamped = Math.max(0, Math.min(prologuePages.length - 1, targetIdx));
-    if (clamped === currentPrologueIdx) return;
-
     zoomFrames.forEach((frame) => setFrameZoom(frame, false));
     window.clearTimeout(breathTimer);
+
+    if (instant || clamped === currentPrologueIdx) {
+      prologuePages.forEach((page, i) => {
+        const isTarget = i === clamped;
+        page.hidden = !isTarget;
+        page.classList.toggle('is-active', isTarget);
+        page.classList.toggle('is-visible', isTarget);
+      });
+      currentPrologueIdx = clamped;
+      return;
+    }
 
     const prevPage = prologuePages[currentPrologueIdx];
     const nextPage = prologuePages[clamped];
@@ -324,6 +369,43 @@ const hubRooms = [
 
   document.querySelectorAll<HTMLButtonElement>('#prologo [data-action="next"]').forEach((btn) => {
     btn.addEventListener('click', () => showProloguePlate(currentPrologueIdx + 1));
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-enter-prologue]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!prologueSection) return;
+      e.preventDefault();
+      prologueSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', '#prologo');
+    });
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-jump-prologue-last]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!prologueSection) return;
+      e.preventDefault();
+      showProloguePlate(prologuePages.length - 1, true);
+      prologueSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', '#prologo');
+    });
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-enter-cinema]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!cinemaSection) return;
+      e.preventDefault();
+      cinemaSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', '#sala-cinema');
+    });
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-enter-hub]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!hubSection) return;
+      e.preventDefault();
+      hubSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', '#hub-gallerie');
+    });
   });
 
   /* =========================================
@@ -607,13 +689,6 @@ const hubRooms = [
     color: #eceae4;
   }
 
-  .cover-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
   .enter-video-btn {
     position: relative;
     z-index: 15;
@@ -631,12 +706,6 @@ const hubRooms = [
     white-space: nowrap;
     cursor: pointer;
     transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
-  }
-
-  .enter-video-btn--secondary {
-    background: rgba(10, 10, 12, 0.45);
-    border-color: rgba(236, 234, 228, 0.22);
-    color: rgba(236, 234, 228, 0.82);
   }
 
   .enter-video-btn:hover {
@@ -689,12 +758,6 @@ const hubRooms = [
     color: rgba(236, 234, 228, 0.48);
   }
 
-  .hub-room-links {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-  }
-
   .prologue-figure {
     position: relative;
     margin: 0;
@@ -702,7 +765,7 @@ const hubRooms = [
   }
 
   .side-arrow {
-    position: fixed;
+    position: absolute;
     top: 50%;
     transform: translateY(-50%);
     z-index: 40;
@@ -914,6 +977,7 @@ const hubRooms = [
      HUB (10-PROLOGO.AVIF)
      ========================================= */
   .hub-stage {
+    position: relative;
     min-height: 100svh;
     background: #050506;
     border-top: 1px solid rgba(236, 234, 228, 0.06);
