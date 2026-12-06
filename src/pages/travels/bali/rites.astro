@@ -11,10 +11,12 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     alt: `Rites and Purifications — Plate ${num}`,
   };
 });
+
+const platesJson = JSON.stringify(plates);
 ---
 
 <Layout title="Rites and Purifications — Bali" autohideSidebar={true}>
-  <main class="rites-viewer">
+  <main id="rites-viewer" class="rites-viewer" data-plates={platesJson}>
     <a href="/travels/bali" class="back-link">← Bali Menu</a>
 
     <button type="button" id="prevPlateBtn" class="nav-arrow nav-prev" aria-label="Previous plate">&lsaquo;</button>
@@ -47,9 +49,13 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
   </main>
 </Layout>
 
-<script define:vars={{ plates }}>
+<script is:inline>
+  const viewerEl = document.getElementById('rites-viewer');
+  const plates = JSON.parse(viewerEl ? viewerEl.getAttribute('data-plates') || '[]' : '[]');
+
   const MIN_ZOOM = 1.0;
   const MAX_ZOOM = 1.3;
+  const FADE_HALF_MS = 250; // 250ms uscita + 250ms entrata = 500ms totali
 
   let currentIndex = 0;
   let zoomScale = MIN_ZOOM;
@@ -61,6 +67,11 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
   let scrollStartLeft = 0;
   let scrollStartTop = 0;
 
+  const preloadedSrcs = new Set();
+  let hasPreloadedAll = false;
+  let transitionTimer = null;
+  let plateToken = 0;
+
   const imgEl = document.getElementById('plateImage');
   const stageEl = document.getElementById('plateStage');
   const prevBtn = document.getElementById('prevPlateBtn');
@@ -68,8 +79,34 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
   const bottomZoneEl = document.getElementById('bottomZone');
   const dotBtns = Array.from(document.querySelectorAll('.dot-btn'));
 
-  function applyZoom(anchorClientX = null, anchorClientY = null) {
+  function clearTransitionTimer() {
+    if (transitionTimer !== null) {
+      window.clearTimeout(transitionTimer);
+      transitionTimer = null;
+    }
+  }
+
+  function preloadAllPlates() {
+    if (hasPreloadedAll || !Array.isArray(plates) || !plates.length) return;
+    hasPreloadedAll = true;
+    plates.forEach(function (entry) {
+      if (!entry || !entry.src || preloadedSrcs.has(entry.src)) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = function () {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(function () {});
+        }
+        preloadedSrcs.add(entry.src);
+      };
+      img.src = entry.src;
+    });
+  }
+
+  function applyZoom(anchorClientX, anchorClientY) {
     if (!(imgEl instanceof HTMLImageElement) || !stageEl) return;
+    const xAnchor = typeof anchorClientX === 'number' ? anchorClientX : null;
+    const yAnchor = typeof anchorClientY === 'number' ? anchorClientY : null;
 
     if (zoomScale <= MIN_ZOOM + 0.005) {
       zoomScale = MIN_ZOOM;
@@ -85,23 +122,23 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     const stageRect = stageEl.getBoundingClientRect();
 
     const focusX =
-      anchorClientX !== null
-        ? Math.min(Math.max(0, (anchorClientX - rect.left) / Math.max(1, rect.width)), 1)
+      xAnchor !== null
+        ? Math.min(Math.max(0, (xAnchor - rect.left) / Math.max(1, rect.width)), 1)
         : 0.5;
     const focusY =
-      anchorClientY !== null
-        ? Math.min(Math.max(0, (anchorClientY - rect.top) / Math.max(1, rect.height)), 1)
+      yAnchor !== null
+        ? Math.min(Math.max(0, (yAnchor - rect.top) / Math.max(1, rect.height)), 1)
         : 0.5;
 
-    imgEl.style.transformOrigin = `${Math.round(focusX * 100)}% ${Math.round(focusY * 100)}%`;
-    imgEl.style.transform = `scale(${zoomScale})`;
+    imgEl.style.transformOrigin = Math.round(focusX * 100) + '% ' + Math.round(focusY * 100) + '%';
+    imgEl.style.transform = 'scale(' + zoomScale + ')';
     stageEl.classList.add('zoomed');
 
-    if (anchorClientX !== null && anchorClientY !== null) {
+    if (xAnchor !== null && yAnchor !== null) {
       const targetLeft =
-        rect.left - stageRect.left + stageEl.scrollLeft + rect.width * focusX * (zoomScale - 1) - (anchorClientX - stageRect.left);
+        rect.left - stageRect.left + stageEl.scrollLeft + rect.width * focusX * (zoomScale - 1) - (xAnchor - stageRect.left);
       const targetTop =
-        rect.top - stageRect.top + stageEl.scrollTop + rect.height * focusY * (zoomScale - 1) - (anchorClientY - stageRect.top);
+        rect.top - stageRect.top + stageEl.scrollTop + rect.height * focusY * (zoomScale - 1) - (yAnchor - stageRect.top);
       stageEl.scrollLeft = Math.max(0, targetLeft);
       stageEl.scrollTop = Math.max(0, targetTop);
     }
@@ -112,75 +149,124 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     applyZoom();
   }
 
-  function renderPlate(index) {
-    const total = plates.length;
-    currentIndex = ((index % total) + total) % total;
-    const plate = plates[currentIndex];
-
-    resetZoom();
-
-    if (imgEl instanceof HTMLImageElement) {
-      imgEl.src = plate.src;
-      imgEl.alt = plate.alt;
-    }
-
-    dotBtns.forEach((btn, idx) => {
+  function syncActiveDot() {
+    dotBtns.forEach(function (btn, idx) {
       btn.classList.toggle('active', idx === currentIndex);
     });
   }
 
-  renderPlate(0);
+  function applyPlateContent(plate, token, immediate) {
+    if (token !== plateToken || !(imgEl instanceof HTMLImageElement)) return;
+    resetZoom();
 
-  prevBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    renderPlate(currentIndex - 1);
-  });
+    const reveal = function () {
+      if (token !== plateToken || !(imgEl instanceof HTMLImageElement)) return;
+      if (!immediate) {
+        window.requestAnimationFrame(function () {
+          imgEl.classList.remove('is-fading');
+        });
+      }
+    };
 
-  nextBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    renderPlate(currentIndex + 1);
-  });
+    imgEl.onload = function () {
+      if (typeof imgEl.decode === 'function') {
+        imgEl.decode().then(reveal, reveal);
+      } else {
+        reveal();
+      }
+    };
 
-  stageEl?.addEventListener('click', (e) => {
-    if (wasDragged) {
-      wasDragged = false;
+    imgEl.src = plate.src;
+    imgEl.alt = plate.alt;
+    syncActiveDot();
+
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      reveal();
+    }
+  }
+
+  function renderPlate(index, immediate) {
+    if (!plates.length || !(imgEl instanceof HTMLImageElement)) return;
+    clearTransitionTimer();
+    const total = plates.length;
+    currentIndex = ((index % total) + total) % total;
+    plateToken += 1;
+    const token = plateToken;
+    const plate = plates[currentIndex];
+    syncActiveDot();
+
+    if (immediate || !imgEl.getAttribute('src')) {
+      imgEl.classList.remove('is-fading');
+      applyPlateContent(plate, token, true);
       return;
     }
-    if (zoomScale > MIN_ZOOM + 0.01) return;
 
-    const rect = stageEl.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
+    imgEl.classList.add('is-fading');
+    transitionTimer = window.setTimeout(function () {
+      if (token !== plateToken) return;
+      applyPlateContent(plate, token, false);
+    }, FADE_HALF_MS);
+  }
 
-    if (clickX >= rect.width / 2) {
-      renderPlate(currentIndex + 1);
-    } else {
-      renderPlate(currentIndex - 1);
-    }
-  });
+  preloadAllPlates();
+  renderPlate(0, true);
 
-  stageEl?.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      const step = e.deltaY < 0 ? 0.05 : -0.05;
-      zoomScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((zoomScale + step).toFixed(2))));
-      applyZoom(e.clientX, e.clientY);
-    },
-    { passive: false }
-  );
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      renderPlate(currentIndex - 1, false);
+    });
+  }
 
-  stageEl?.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || zoomScale <= MIN_ZOOM + 0.01 || !stageEl) return;
-    isDragging = true;
-    wasDragged = false;
-    stageEl.classList.add('dragging');
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    scrollStartLeft = stageEl.scrollLeft;
-    scrollStartTop = stageEl.scrollTop;
-  });
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      renderPlate(currentIndex + 1, false);
+    });
+  }
 
-  window.addEventListener('mousemove', (e) => {
+  if (stageEl) {
+    stageEl.addEventListener('click', function (e) {
+      if (wasDragged) {
+        wasDragged = false;
+        return;
+      }
+      if (zoomScale > MIN_ZOOM + 0.01) return;
+
+      const rect = stageEl.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+
+      if (clickX >= rect.width / 2) {
+        renderPlate(currentIndex + 1, false);
+      } else {
+        renderPlate(currentIndex - 1, false);
+      }
+    });
+
+    stageEl.addEventListener(
+      'wheel',
+      function (e) {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? 0.05 : -0.05;
+        zoomScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((zoomScale + step).toFixed(2))));
+        applyZoom(e.clientX, e.clientY);
+      },
+      { passive: false }
+    );
+
+    stageEl.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || zoomScale <= MIN_ZOOM + 0.01) return;
+      isDragging = true;
+      wasDragged = false;
+      stageEl.classList.add('dragging');
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      scrollStartLeft = stageEl.scrollLeft;
+      scrollStartTop = stageEl.scrollTop;
+    });
+  }
+
+  window.addEventListener('mousemove', function (e) {
     if (!isDragging || !stageEl) return;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
@@ -191,27 +277,29 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     stageEl.scrollTop = scrollStartTop - dy;
   });
 
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', function () {
     if (!isDragging) return;
     isDragging = false;
-    stageEl?.classList.remove('dragging');
+    if (stageEl) stageEl.classList.remove('dragging');
   });
 
-  bottomZoneEl?.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
+  if (bottomZoneEl) {
+    bottomZoneEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+  }
 
-  dotBtns.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+  dotBtns.forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
       e.stopPropagation();
       const idx = Number(btn.getAttribute('data-index') || 0);
-      renderPlate(idx);
+      renderPlate(idx, false);
     });
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') renderPlate(currentIndex + 1);
-    if (e.key === 'ArrowLeft') renderPlate(currentIndex - 1);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') renderPlate(currentIndex + 1, false);
+    if (e.key === 'ArrowLeft') renderPlate(currentIndex - 1, false);
     if (e.key === 'Escape' && zoomScale > MIN_ZOOM + 0.01) resetZoom();
   });
 </script>
@@ -304,8 +392,13 @@ const plates = Array.from({ length: totalPlates }, (_, i) => {
     object-fit: contain;
     display: block;
     pointer-events: none;
+    opacity: 1;
     transform-origin: center center;
-    transition: transform 0.12s ease-out;
+    transition: opacity 250ms ease-in-out, transform 0.12s ease-out;
+  }
+
+  .plate-img.is-fading {
+    opacity: 0;
   }
 
   .bottom-proximity-zone {
