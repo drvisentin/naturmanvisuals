@@ -462,7 +462,7 @@ const photosJson = JSON.stringify(photos);
       let renderToken = 0;
       let transitionTimerId = null;
       let upgrade5kTimerId = null;
-      let hasPreloaded4k = false;
+      let hasPreloadedAll = false;
 
       let fitScale = 0.35;
       let zoomScale = 0.35;
@@ -502,9 +502,9 @@ const photosJson = JSON.stringify(photos);
         return photos[currentIndex] || null;
       }
 
-      function preload4kPhotos() {
-        if (hasPreloaded4k || !photos.length) return;
-        hasPreloaded4k = true;
+      function preloadAllPhotos() {
+        if (hasPreloadedAll || !photos.length) return;
+        hasPreloadedAll = true;
 
         photos.forEach(function (item) {
           if (item.src4k && !preview4kReadyCache.has(item.src4k)) {
@@ -616,7 +616,7 @@ const photosJson = JSON.stringify(photos);
         });
       }
 
-      function applyFullImageToStage(item, token, dims) {
+      function silentUpgradeToFull(item, token, dims) {
         if (!item || !item.srcFull || !lbImg || activeSource === 'full') return;
         if (token !== renderToken || currentIndex !== item.index) return;
 
@@ -644,7 +644,7 @@ const photosJson = JSON.stringify(photos);
         }
       }
 
-      function schedule5kUpgrade(item, token) {
+      function start5kAfterDelay(item, token) {
         clearUpgrade5kTimer();
         if (!item || !item.srcFull || fullFailedCache.has(item.srcFull)) return;
 
@@ -652,7 +652,7 @@ const photosJson = JSON.stringify(photos);
           if (token !== renderToken || currentIndex !== item.index || activeSource === 'full') return;
 
           if (fullReadyCache.has(item.srcFull)) {
-            applyFullImageToStage(item, token, fullReadyCache.get(item.srcFull));
+            silentUpgradeToFull(item, token, fullReadyCache.get(item.srcFull));
             return;
           }
 
@@ -665,7 +665,7 @@ const photosJson = JSON.stringify(photos);
             };
             const finalize = function () {
               fullReadyCache.set(item.srcFull, dims);
-              applyFullImageToStage(item, token, dims);
+              silentUpgradeToFull(item, token, dims);
             };
             if (typeof loader.decode === 'function') {
               loader.decode().then(finalize, finalize);
@@ -705,7 +705,7 @@ const photosJson = JSON.stringify(photos);
                 lbImg.classList.remove('is-fading');
               });
             }
-            schedule5kUpgrade(item, token);
+            start5kAfterDelay(item, token);
           };
           lbImg.src = item.src4k;
           lbImg.alt = item.title;
@@ -737,7 +737,7 @@ const photosJson = JSON.stringify(photos);
       }
 
       function openLightbox(index) {
-        preload4kPhotos();
+        preloadAllPhotos();
         if (lightbox) lightbox.classList.add('open');
         document.body.classList.add('lightbox-open');
         document.body.style.overflow = 'hidden';
@@ -774,9 +774,9 @@ const photosJson = JSON.stringify(photos);
       });
 
       if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(function () { preload4kPhotos(); });
+        window.requestIdleCallback(function () { preloadAllPhotos(); });
       } else {
-        window.setTimeout(function () { preload4kPhotos(); }, 300);
+        window.setTimeout(function () { preloadAllPhotos(); }, 300);
       }
 
       if (lbResetBtn) {
